@@ -103,8 +103,39 @@ main,
   width: min(1300px, 93%);
   margin: 0 auto;
 }
-main {
-  padding-bottom: 40px;
+.credit,
+#help .credit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+.credit strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+footer.credit {
+  padding: 24px 12px 28px;
+}
+footer.credit::before,
+footer.credit::after {
+  content: "";
+  flex: 0 1 68px;
+  height: 1px;
+  background: var(--line);
+}
+.credit span {
+  flex: 0 0 auto;
+  max-width: calc(100% - 48px);
+}
+#help .credit {
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 .bar,
 .brand,
