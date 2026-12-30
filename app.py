@@ -40,6 +40,8 @@ job = {}
 live = {}
 catalog = {}
 import_lock = threading.Lock()
+MAX_VIDEO_BYTES = 256 * 1024**2
+MAX_VIDEO_PIXELS = 3840 * 2160
 VIDEO_SUFFIX = re.compile(
     r"\.(mp4|mpeg-?4|mp4v|m4v|mov|qt|webm|mkv|avi|mpg|mpeg|mpe|ts|mts|m2ts|"
     r"3gp|3g2|wmv|asf|flv|f4v|ogv|ogg|vob|mxf|divx|m2v|h264|hevc)$",
@@ -85,8 +87,8 @@ def find_upload(digest):
 
 def prepare_video(raw, destination):
     """Probe actual streams. Only the temporary input descriptor is readable by FFmpeg."""
-    if not raw or len(raw) > 80 * 1024**2:
-        raise ValueError("Choose a nonempty video up to 80 MB.")
+    if not raw or len(raw) > MAX_VIDEO_BYTES:
+        raise ValueError("Choose a nonempty video up to 256 MB.")
     # No URLs, image sequences or external playlist references.
     options = [
         "-v",
@@ -125,8 +127,10 @@ def prepare_video(raw, destination):
             pixels = stream["width"] * stream["height"]
             if pixels <= 0:
                 raise ValueError("No readable video track found.")
-            if pixels > 3840 * 2160 or int(stream.get("nb_frames", 0)) > 600:
-                raise ValueError("Choose a clip with up to 600 frames at 4K or below.")
+            if pixels > MAX_VIDEO_PIXELS:
+                raise ValueError(
+                    "Video resolution exceeds 4K. Use 3840 × 2160 or lower."
+                )
             if (
                 data["format"]["format_name"].startswith("mov,")
                 and stream["codec_name"] == "h264"
@@ -135,7 +139,7 @@ def prepare_video(raw, destination):
                 destination.write_bytes(raw)
                 return
             video.seek(0)
-            # Decode one extra frame to reject long clips with no indexed frame count.
+            # Decode through EOF, including streams without an indexed frame count.
             subprocess.run(
                 [
                     "ffmpeg",
@@ -149,8 +153,6 @@ def prepare_video(raw, destination):
                     "-an",
                     "-map_metadata",
                     "-1",
-                    "-frames:v",
-                    "601",
                     "-fps_mode",
                     "passthrough",
                     "-vf",
@@ -164,17 +166,19 @@ def prepare_video(raw, destination):
                     "-crf",
                     "17",
                     "-fs",
-                    "83886080",
+                    str(MAX_VIDEO_BYTES),
                     str(destination),
                 ],
                 stdin=video,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
-                timeout=150,
+                timeout=900,
                 check=True,
             )
-            if destination.stat().st_size >= 80 * 1024**2:
-                raise ValueError("Converted video exceeds 80 MB. Use a shorter clip.")
+            if destination.stat().st_size >= MAX_VIDEO_BYTES:
+                raise ValueError(
+                    "Converted video reached 256 MB. Try a smaller H.264 MP4."
+                )
     except FileNotFoundError as exc:
         raise ValueError("Install FFmpeg and ffprobe to import videos.") from exc
     except subprocess.TimeoutExpired as exc:
@@ -197,8 +201,10 @@ def import_video(raw, filename):
         try:
             prepare_video(raw, path)
             meta = info(path)
-            if meta["count"] > 600 or meta["width"] * meta["height"] > 3840 * 2160:
-                raise ValueError("Choose a clip with up to 600 frames at 4K or below.")
+            if meta["width"] * meta["height"] > MAX_VIDEO_PIXELS:
+                raise ValueError(
+                    "Video resolution exceeds 4K. Use 3840 × 2160 or lower."
+                )
             frame_at(path, 0)
             frame_at(path, meta["count"] - 1)
             with path.open("rb") as video:
@@ -651,8 +657,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         try:
             size = int(self.headers["Content-Length"])
-            if not 0 < size <= 80 * 1024**2:
-                raise ValueError("File must be under 80 MB.")
+            limit = MAX_VIDEO_BYTES if self.path == "/upload" else 80 * 1024**2
+            if not 0 < size <= limit:
+                raise ValueError(f"Choose a nonempty file up to {limit // 1024**2} MB.")
             raw = self.rfile.read(size)
             if self.path == "/upload":
                 name = unquote(self.headers.get("X-Video-Name", ""))

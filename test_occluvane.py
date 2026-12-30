@@ -597,23 +597,80 @@ def test_unusable_imports_not_saved(tmp_path, monkeypatch):
     for bad in (b"", b"broken", b"\x00\x00\x00\x20ftypisom", b"#EXTM3U\n"):
         with pytest.raises(ValueError):
             app.import_video(bad, "Wrong.mp4")
-    for data in (
-        ["-f", "lavfi", "-i", "sine=duration=0.1", "-c:a", "aac"],
+    original = tmp_path / "unusable.mp4"
+    subprocess.run(
         [
+            "ffmpeg",
+            "-v",
+            "error",
             "-f",
             "lavfi",
             "-i",
-            "color=size=32x32:rate=30",
-            "-frames:v",
-            "601",
-            "-c:v",
-            "libx264",
+            "sine=duration=0.1",
+            "-c:a",
+            "aac",
+            str(original),
         ],
-    ):
-        original = tmp_path / "unusable.mp4"
-        subprocess.run(
-            ["ffmpeg", "-v", "error", "-y", *data, str(original)], check=True
-        )
-        with pytest.raises(ValueError):
-            app.import_video(original.read_bytes(), "unusable.MOV")
+        check=True,
+    )
+    with pytest.raises(ValueError):
+        app.import_video(original.read_bytes(), "unusable.MOV")
+    assert not app.catalog and not list(tmp_path.glob("clip*"))
+
+
+@pytest.mark.parametrize(
+    "ext,codec,count",
+    [
+        ("mp4", "libx264", 600),
+        ("mov", "libx264", 601),
+        ("avi", "mpeg4", 750),
+        ("mkv", "libx264", 1800),
+    ],
+)
+def test_long_video_import_and_last_frame(tmp_path, monkeypatch, ext, codec, count):
+    import subprocess
+
+    monkeypatch.setattr(app, "SAMPLES", tmp_path)
+    monkeypatch.setattr(app, "catalog", {})
+    original = tmp_path / ("long." + ext)
+    # Only the final frame is white. Checking its pixels catches silent truncation.
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=size=64x48:rate=30",
+            "-vf",
+            f"drawbox=color=white:t=fill:enable='gte(n,{count - 1})'",
+            "-frames:v",
+            str(count),
+            "-c:v",
+            codec,
+            str(original),
+        ],
+        check=True,
+    )
+    raw = original.read_bytes()
+    item = app.import_video(raw, original.name)
+    assert item["count"] == count
+    app.load_catalog()
+    assert app.import_video(raw, original.name)["source"] == item["source"]
+    saved = app.source(item["source"])
+    assert frame_at(saved, count - 2).mean() < 10
+    assert frame_at(saved, count - 1).mean() > 240
+
+
+def test_oversized_video_errors_are_specific(tmp_path, monkeypatch):
+    monkeypatch.setattr(app, "SAMPLES", tmp_path)
+    monkeypatch.setattr(app, "catalog", {})
+    monkeypatch.setattr(app, "MAX_VIDEO_BYTES", 10)
+    with pytest.raises(ValueError, match="256 MB"):
+        app.import_video(b"x" * 11, "large.mp4")
+    monkeypatch.setattr(app, "MAX_VIDEO_BYTES", 256 * 1024**2)
+    monkeypatch.setattr(app, "MAX_VIDEO_PIXELS", 100)
+    with pytest.raises(ValueError, match="resolution exceeds 4K"):
+        app.import_video((ROOT / "samples/scene0.mp4").read_bytes(), "large.mp4")
     assert not app.catalog and not list(tmp_path.glob("clip*"))

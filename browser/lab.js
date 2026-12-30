@@ -12,7 +12,7 @@ function mask(frame, cfg) {
   g.fillRect(x * c.width, y * c.height, (r - x) * c.width, (b - y) * c.height);
   return c;
 }
-async function encode(cfg, d, tracks, frame) {
+async function encode(cfg, d, tracks, frame, progress) {
   const scale = Math.min(1, 640 / cfg.width, 360 / cfg.height),
     w = 2 * Math.floor((cfg.width * scale) / 2),
     h = 2 * Math.floor((cfg.height * scale) / 2);
@@ -39,6 +39,8 @@ async function encode(cfg, d, tracks, frame) {
   });
   try {
     for (let i = 0; i < cfg.count; i++) {
+      if (i % 50 === 0 || i === cfg.count - 1)
+        progress("Encoding " + d + " ms · " + (i + 1) + " / " + cfg.count);
       if (error) throw error;
       const f = await frame(cfg.source, i);
       const hidden =
@@ -133,7 +135,7 @@ export async function study(cfg, frame, progress) {
     files = {};
   for (const d of durations) {
     progress("Encoding " + d + " ms");
-    bytes[d + ".mp4"] = await encode(cfg, d, tracks, frame);
+    bytes[d + ".mp4"] = await encode(cfg, d, tracks, frame, progress);
     for (const tracker of modes) {
       const end = start + cfg.lengths[d],
         [clean, masked] = [0, d].map((ms) =>

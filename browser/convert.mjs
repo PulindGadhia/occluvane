@@ -1,6 +1,7 @@
 // Each import gets a disposable worker and a private, in-memory filesystem.
 export async function convert(core, bytes) {
   const input = "input.video";
+  const maxBytes = 256 * 1024 ** 2;
   const options = [
     "-v",
     "error",
@@ -30,10 +31,10 @@ export async function convert(core, bytes) {
     core.FS.readFile("probe.json", { encoding: "utf8" }),
   ).streams?.[0];
   if (!stream?.width || !stream.height) throw Error(unreadable);
-  if (stream.width * stream.height > 3840 * 2160 || stream.nb_frames > 600)
-    throw Error("Choose a clip with up to 600 frames at 4K or below.");
+  if (stream.width * stream.height > 3840 * 2160)
+    throw Error("Video resolution exceeds 4K. Use 3840 × 2160 or lower.");
   core.reset();
-  // The extra frame lets the caller detect overflow even on unindexed streams.
+  // Read through EOF. A file that hits the byte limit is never saved as complete.
   if (
     await core.exec(
       "-xerror",
@@ -45,8 +46,6 @@ export async function convert(core, bytes) {
       "-an",
       "-map_metadata",
       "-1",
-      "-frames:v",
-      "601",
       "-fps_mode",
       "passthrough",
       "-vf",
@@ -56,18 +55,21 @@ export async function convert(core, bytes) {
       "-pix_fmt",
       "yuv420p",
       "-preset",
-      "ultrafast",
+      "veryfast",
+      "-g",
+      "30",
       "-crf",
-      "18",
+      "20",
       "-threads",
       "1",
       "-fs",
-      "83886080",
+      String(maxBytes),
       "result.mp4",
     )
   )
     throw Error(unreadable);
-  if (core.FS.stat("result.mp4").size >= 80 * 1024 ** 2)
-    throw Error("Converted video exceeds 80 MB. Try a shorter clip.");
+  if (core.FS.stat("result.mp4").size >= maxBytes)
+    throw Error("Converted video reached 256 MB. Try a smaller H.264 MP4.");
+  core.FS.unlink(input);
   return core.FS.readFile("result.mp4");
 }

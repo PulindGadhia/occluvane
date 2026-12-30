@@ -93,6 +93,7 @@
           "3gp",
         ];
         let passed = 0;
+        const lengths = { mp4: 1800, mov: 600, m4v: 601, webm: 720 };
         for (const ext of exts) {
           status(passed + " passed · Testing " + ext);
           const blob = await (await fetch("/road." + ext)).blob();
@@ -108,9 +109,13 @@
           check(by("notice").hidden, ext + " · " + by("notice").textContent);
           const key = by("source").value;
           const item = (await api("/state")).sources[key];
+          const count = lengths[ext] || 12;
           if (!prior[key] && item?.name === label) owned.add(key);
           check(
-            item?.name === label && item.count === 12 && item.width === 480,
+            item?.name === label &&
+              item.count === count &&
+              item.width === 480 &&
+              Number(by("seek").max) === count - 1,
             ext + " metadata " + JSON.stringify(item),
           );
           check(
@@ -118,11 +123,13 @@
               +by("count").textContent > 0,
             ext + " no detections",
           );
-          const last = await w.StudioHost.frame(key, 11);
+          const last = await w.StudioHost.frame(key, count - 1);
           check(last.width === 480 && last.height === 270, "Last frame failed");
           if (ext === "webm") {
+            by("seek").value = 598;
+            by("seek").dispatchEvent(new Event("input"));
             by("play").click();
-            await until(() => Number(by("seek").value) >= 3);
+            await until(() => Number(by("seek").value) >= 604);
             if (by("status").textContent.startsWith("Tracking"))
               by("play").click();
             send([file]);
@@ -131,7 +138,9 @@
           }
           passed++;
         }
-        status("PASS · 11 formats, tracking, duplicate and invalid drops");
+        status(
+          "PASS · 11 formats · 600, 601, 720 and 1800 frames · tracking past 600",
+        );
       } finally {
         for (const key of owned) await api("/videos/delete", { source: key });
       }

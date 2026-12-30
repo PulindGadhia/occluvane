@@ -112,7 +112,9 @@ const videoSuffix =
   /\.(mp4|mpeg-?4|mp4v|m4v|mov|qt|webm|mkv|avi|mpg|mpeg|mpe|ts|mts|m2ts|3gp|3g2|wmv|asf|flv|f4v|ogv|ogg|vob|mxf|divx|m2v|h264|hevc)$/i;
 function convertVideo(buffer, progress, signal) {
   return new Promise((resolve, reject) => {
-    const worker = new Worker("/runtime/import-worker.js", { type: "module" });
+    const worker = new Worker("/runtime/import-worker.js?v=2", {
+      type: "module",
+    });
     function finish(error, output) {
       clearTimeout(timer);
       signal?.removeEventListener("abort", cancel);
@@ -124,7 +126,7 @@ function convertVideo(buffer, progress, signal) {
       finish(new DOMException("Import cancelled", "AbortError"));
     const timer = setTimeout(
       () => finish(Error("Conversion timed out. Try a shorter clip.")),
-      180000,
+      900000,
     );
     signal?.addEventListener("abort", cancel, { once: true });
     worker.onerror = () =>
@@ -155,7 +157,8 @@ function mp4Track(buffer) {
   )
     return;
   try {
-    const parser = createFile();
+    // Only read the index. The decoder uses the original Blob.
+    const parser = createFile(false);
     let track;
     parser.onReady = (info) => (track = info.videoTracks[0]);
     buffer.fileStart = 0;
@@ -167,21 +170,18 @@ function mp4Track(buffer) {
   }
 }
 async function inspect(file, count) {
-  if (!count || count > 600) throw Error("Choose a video with 1–600 frames.");
+  if (!Number.isSafeInteger(count) || count < 1)
+    throw Error("No readable video frames were found.");
   const url = URL.createObjectURL(file);
   let v;
   try {
     v = await openVideo(url);
     const width = v.videoWidth,
       height = v.videoHeight;
-    if (
-      !Number.isFinite(v.duration) ||
-      v.duration <= 0 ||
-      !width ||
-      !height ||
-      width * height > 3840 * 2160
-    )
-      throw Error("Choose a readable video at 4K or below.");
+    if (!Number.isFinite(v.duration) || v.duration <= 0 || !width || !height)
+      throw Error("Cannot read the video dimensions or duration.");
+    if (width * height > 3840 * 2160)
+      throw Error("Video resolution exceeds 4K. Use 3840 × 2160 or lower.");
     const c = canvas(
       192,
       Math.max(1, Math.min(768, Math.round((192 * height) / width))),
@@ -204,8 +204,8 @@ async function inspect(file, count) {
   }
 }
 async function upload(file, progress = () => {}, signal) {
-  if (!file.size || file.size > 80 * 1024 ** 2)
-    throw Error("Choose a nonempty video up to 80 MB.");
+  if (!file.size || file.size > 256 * 1024 ** 2)
+    throw Error("Choose a nonempty video up to 256 MB.");
   const buffer = await file.arrayBuffer();
   const hash = await crypto.subtle.digest("SHA-256", buffer);
   const key =
@@ -215,11 +215,8 @@ async function upload(file, progress = () => {}, signal) {
     ).join("");
   if (catalog[key]) return catalog[key];
   const track = mp4Track(buffer);
-  if (
-    track?.nb_samples > 600 ||
-    track?.video?.width * track?.video?.height > 3840 * 2160
-  )
-    throw Error("Choose a clip with up to 600 frames at 4K or below.");
+  if (track?.video?.width * track?.video?.height > 3840 * 2160)
+    throw Error("Video resolution exceeds 4K. Use 3840 × 2160 or lower.");
   let playable = file,
     details;
   // Most MP4s and compatible QuickTime files won't need the converter.
@@ -245,7 +242,15 @@ async function upload(file, progress = () => {}, signal) {
     file.name.replace(videoSuffix, "").trim().slice(0, 85) || "Imported video",
   );
   const meta = { source: key, name, ...properties };
-  await db("clips", "put", { meta, file: playable, thumb }, key);
+  try {
+    await db("clips", "put", { meta, file: playable, thumb }, key);
+  } catch (err) {
+    if (err.name === "QuotaExceededError")
+      throw Error(
+        "Browser storage is full. Free space or import a smaller video.",
+      );
+    throw err;
+  }
   thumbs[key] = thumb;
   catalog[key] = meta;
   return meta;

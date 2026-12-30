@@ -119,7 +119,7 @@ The Python suite exercises detection, video imports, camera input with a sample 
 
 ## Practical limits
 
-- Use clips up to **80 MB, 600 frames and 4K**. The converted copy must also fit the limits. Some codecs, damaged files and protected videos cannot be imported. Constant-frame-rate H.264 MP4 works best. At 30 FPS, 600 frames is 20 seconds. Short 720p clips are a good starting point.
+- Videos can exceed **600 frames**. There is no fixed frame-count limit. The input and any converted copy must each fit within **256 MB and 4K UHD**. Conversion has a 15-minute timeout. Long videos need more storage, memory and processing time, especially for comparison replays. Constant-frame-rate H.264 MP4 works best. Some codecs, damaged files and protected videos cannot be imported.
 - The first browser launch downloads the detector and runtime. Pose and hand models load as needed. Use Nano at 512 for speed. Crowded scenes and higher resolutions take longer.
 - Webcam access requires permission. Browser pose rendering uses WebGL, and new browser replays need an H.264 WebCodecs encoder. Recording formats depend on the browser.
 - Small, blurred and hidden objects can be missed. Waving and raised hands are estimates based on wrist and shoulder motion. A missing joint appears as null in the motion file. The studio does not read plates or identify people.

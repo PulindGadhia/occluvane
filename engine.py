@@ -310,10 +310,10 @@ def experiment(src, out, params, progress=lambda s: None):
         raise ValueError("Pick a duration")
     lengths = {d: int(fps * d / 1000 + 0.5) for d in durations}
     end = start + max(lengths.values()) + round(fps)
-    if fps < 3 or start < 1 or end > cfg["count"] or cfg["count"] > 600:
-        raise ValueError(
-            "Use up to 600 frames with a full second of recovery after the mask."
-        )
+    if fps < 3:
+        raise ValueError("The lab needs a video with at least 3 frames per second.")
+    if start < 1 or end > cfg["count"]:
+        raise ValueError("Leave a full second of recovery after the mask.")
     x, y, r, b = cfg["rect"]
     if not (0 <= x < r <= 1 and 0 <= y < b <= 1):
         raise ValueError("Draw a nonempty mask inside the image")
@@ -321,12 +321,14 @@ def experiment(src, out, params, progress=lambda s: None):
         raise ValueError("Mark the target before and after the experiment.")
     cfg["device"] = device_name(cfg.get("device", "auto"))
     out.mkdir(parents=True, exist_ok=False)
+    with src.open("rb") as video:
+        source_digest = hashlib.file_digest(video, "sha256").hexdigest()
     cfg.update(
         lengths=lengths,
         python=platform.python_version(),
         imgsz=512,
         conf=0.1,
-        sha256=hashlib.sha256(src.read_bytes()).hexdigest(),
+        sha256=source_digest,
         trackers=TRACKERS,
         versions={
             k: version(k)
@@ -352,6 +354,8 @@ def experiment(src, out, params, progress=lambda s: None):
                     data.append(
                         tracker(mask(f, i, start, lengths.get(d, 0), cfg["rect"]))
                     )
+                    if (i + 1) % 100 == 0:
+                        progress(f"{tr} • {d} ms • {i + 1} / {cfg['count']}")
             finally:
                 cap.release()
             tracks[f"{tr}-{d}"] = data

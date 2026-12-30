@@ -1,4 +1,4 @@
-"""Serve a local integration test using only generated extracts of Motorway."""
+"""Serve a local integration test using generated loops of Motorway."""
 
 import subprocess
 import tempfile
@@ -20,6 +20,7 @@ FORMATS = {
     "flv": "flv",
     "3gp": "mpeg4",
 }
+LENGTHS = {"mp4": 1800, "mov": 600, "m4v": 601, "webm": 720}
 
 
 class TestPage(Static):
@@ -41,15 +42,22 @@ if __name__ == "__main__":
                     "ffmpeg",
                     "-loglevel",
                     "error",
+                    "-stream_loop",
+                    "-1",
                     "-i",
                     "samples/highway.mp4",
                     "-an",
                     "-vf",
                     "scale=480:270",
                     "-frames:v",
-                    "12",
+                    str(LENGTHS.get(ext, 12)),
                     "-c:v",
                     codec,
+                    *(
+                        ["-deadline", "realtime", "-cpu-used", "6"]
+                        if ext == "webm"
+                        else []
+                    ),
                     str(path),
                 ],
                 check=True,

@@ -1546,8 +1546,8 @@ async function importFiles(files) {
   if (!state)
     return notice("The studio is still loading. Try again in a moment.");
   if (files.length !== 1) return notice("Import one video at a time.");
-  if (!file.size || file.size > 80 * 1024 ** 2)
-    return notice("Choose a nonempty video up to 80 MB.");
+  if (!file.size || file.size > 256 * 1024 ** 2)
+    return notice("Choose a nonempty video up to 256 MB.");
   if (document.body.classList.contains("testing"))
     return notice("Wait for the experiment to finish before importing.");
   if (recorder?.state === "recording")

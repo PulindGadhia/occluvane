@@ -1,5 +1,5 @@
 import createCore from "./ffmpeg-core.js";
-import { convert } from "./convert.mjs";
+import { convert } from "./convert.mjs?v=2";
 
 self.onmessage = async ({ data }) => {
   try {

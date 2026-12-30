@@ -123,3 +123,10 @@ The source suite passed 28 Python tests and 15 JavaScript tests, including four 
 The Mac test run passed 39 Python and 15 JavaScript tests. The local browser integration page imported 12-frame, 480 × 270 Motorway excerpts in MP4, MOV, M4V (MPEG-4 Part 2), WebM, AVI, MPG, MKV, WMV, TS, FLV and 3GP. Each showed detections and decoded the final frame. WebM also exercised playback and repeat import. Invalid data and a multi-file drop produced warnings. The tests simulated browser drop and file selection events with real media.
 
 An additional HEVC MOV was read by the Python importer and separately converted to a 12-frame H.264 MP4 by the WebAssembly converter in Node.js. The separate native file chooser check for HEVC timed out. Codec, memory and device differences can still affect compatibility.
+
+### Longer videos
+
+- The updated suite passed 44 Python and 15 JavaScript tests. A unique white final frame verified that 600-, 601-, 750- and 1,800-frame videos survived import and library reload without truncation.
+- The local browser build passed all 11 import formats with generated Motorway clips. It checked timeline length and final-frame access for 600-frame MOV, 601-frame MPEG-4, 720-frame WebM and 1,800-frame MP4. It tracked from frame 598 through at least frame 604 on WebM.
+- On the Mac, a 645-frame MPEG-4 MOV ran through both trackers on Apple MPS with a 250 ms mask starting at frame 604. The four track sequences and the exported replay each contained 645 frames.
+- The Mac HTTP endpoint accepted a 90,615,581-byte MP4 containing 3,600 frames. The last frame was readable after reloading the library. These are functional checks on generated samples. Processing time and available memory depend on the device.
