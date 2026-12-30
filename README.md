@@ -26,7 +26,7 @@ The studio also follows body movement, draws connected joints and wrist trails, 
 
 ## Try it in one minute
 
-1. Open [Occluvane](https://occluvane.vercel.app) in a recent browser on your phone or computer. Allow the first model download to finish. On **Motorway**, select **Start tracking**. Select a vehicle photo to inspect it or its label to follow that ID.
+1. Open [Occluvane](https://occluvane.vercel.app) on your phone or computer. **Motorway** shows its first frame and detection boxes while the model downloads. Tap **Start tracking** to play the video. The first run may take a moment. Select a vehicle photo to inspect it or its label to follow that ID.
 2. Open the source picker and choose **Pedestrian tests → Courtyard**. Cyan marks the person's left side and amber marks the right. Select **Save motion** to download the analyzed joint coordinates.
 3. For your own movement, choose **Webcam → Start tracking** and allow camera access. Keep your shoulders and wrists visible, raise a hand and wave side to side. Step back to include your knees and ankles. Select **Stop camera** when finished.
 4. Open **Replays** for an instant comparison. To run your own, choose **Occlusion lab**, use a preset or draw a mask, then click **Run both trackers**. Keep the tab open until encoding finishes.

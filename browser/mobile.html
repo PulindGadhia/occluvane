@@ -223,8 +223,32 @@
       await check(() => !by("actual").hidden);
       await widths("Photo");
       by("photo").close();
+      expect(
+        by("canvas").width === 1280 &&
+          !f.contentWindow.performance
+            .getEntriesByType("resource")
+            .some((entry) => entry.name.includes("/samples/highway.mp4")),
+        "The opening sample and photo must work before video playback",
+      );
+      // Simulate a phone that finishes an old preview request after Play.
+      const host = f.contentWindow.StudioHost;
+      const original = host.previewFrame;
+      let rejectLate;
+      host.previewFrame = () =>
+        new Promise((_, reject) => {
+          rejectLate = reject;
+        });
+      by("size").dispatchEvent(new Event("change"));
+      host.previewFrame = original;
+      expect(!!rejectLate, "The slow preview did not start");
       by("play").click();
       await check(() => by("status").textContent.startsWith("Tracking"));
+      rejectLate(Error("Late preview failure"));
+      await pause(50);
+      expect(
+        by("notice").hidden && by("status").textContent.startsWith("Tracking"),
+        "A stale preview error disrupted playback",
+      );
       by("record").click();
       await check(() => Number(by("seek").value) >= 10);
       by("play").click();

@@ -138,3 +138,28 @@ export function decode({ dims, data }, classes) {
   }
   return candidates.sort((a, b) => b[4] - a[4]).flat();
 }
+
+// Share scaling, confidence filtering and overlap suppression with the build-time preview.
+export function detectionRows(tensor, labels, w, h, scale, dx, dy) {
+  const out = decode(tensor, labels.length),
+    rows = [];
+  for (let i = 0; i < out.length; i += 6) {
+    if (out[i + 4] < 0.14) continue;
+    const label = labels[Math.round(out[i + 5])];
+    const box = [0, 1, 2, 3].map((k) =>
+      Math.max(
+        0,
+        Math.min(k % 2 ? h : w, (out[i + k] - (k % 2 ? dy : dx)) / scale),
+      ),
+    );
+    if (
+      !label ||
+      box[2] - box[0] < 3 ||
+      box[3] - box[1] < 4 ||
+      rows.some((o) => o.label === label && overlap(o.box, box) > 0.48)
+    )
+      continue;
+    rows.push({ label, confidence: Math.round(1000 * out[i + 4]) / 1000, box });
+  }
+  return rows;
+}

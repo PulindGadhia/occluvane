@@ -130,3 +130,11 @@ An additional HEVC MOV was read by the Python importer and separately converted 
 - The local browser build passed all 11 import formats with generated Motorway clips. It checked timeline length and final-frame access for 600-frame MOV, 601-frame MPEG-4, 720-frame WebM and 1,800-frame MP4. It tracked from frame 598 through at least frame 604 on WebM.
 - On the Mac, a 645-frame MPEG-4 MOV ran through both trackers on Apple MPS with a 250 ms mask starting at frame 604. The four track sequences and the exported replay each contained 645 frames.
 - The Mac HTTP endpoint accepted a 90,615,581-byte MP4 containing 3,600 frames. The last frame was readable after reloading the library. These are functional checks on generated samples. Processing time and available memory depend on the device.
+
+### Mobile preview regression checks
+
+All four lossless sample images matched their decoded first frames pixel for pixel. At 390 × 844, the browser showed four Motorway detections and opened a photo before requesting the MP4. The test then delayed a second preview, started tracking and rejected the older preview. Tracking continued without a warning and the recording reached at least frame 10.
+
+The Mac run passed 195 layout checks across 15 viewport sizes, 11 import cases, 19 JavaScript tests and 44 Python tests. The media tests cover missing events, delayed seeks, muted playback and distinct timeout, network and decode errors. These checks used a desktop browser and simulated event timing. Physical iPhone testing remains unverified.
+
+On the deployed site at 390 × 844, the default Motorway preview displayed four detections before Start. Playback reached frame 179 of the 180-frame video with no alert visible at completion.

@@ -43,6 +43,12 @@ This is a manual static deployment. A Git push by itself does not rebuild the ex
 - [lab.js](lab.js) reuses detections when the input pixels match, encodes a four-panel H.264 replay for each duration and creates report, track, summary and ZIP downloads. Timing assumes constant frame rate.
 - [build.py](build.py) selects the four preset videos and one reference run by name. [export.py](export.py) exports dynamic input dimensions for the two supported detection sizes.
 
+## Mobile preview
+
+The build saves each sample's first frame as a lossless WebP. The studio preloads the Motorway image and can show the frame and its photo crops before the browser opens the MP4. [The preview generator](preview-detections.mjs) runs YOLO26n at 512 pixels on that frame during the build. Only the matching Motorway preview uses those detections. Other settings, imports and live playback run inference on the device.
+
+Tapping **Start tracking** requests muted inline video playback during the tap. [The media loader](media.mjs) checks when a frame is available even if the browser skips a media event. A late preview response cannot replace the active tracking status. The layout runner tests this by deliberately failing a pending preview after playback begins.
+
 ## Verification
 
 Run the browser logic tests with Node.js from the repository root.

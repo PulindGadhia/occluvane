@@ -1,5 +1,6 @@
 import { createFile } from "mp4box";
-import { detect, poses, canvas } from "./inference.js";
+import { openVideo, seekVideo } from "./media.mjs";
+import { detect, poses, canvas, loadDetector } from "./inference.js";
 import { Tracker } from "./track.mjs";
 import { study } from "./lab.js";
 const store = new Promise((ok, no) => {
@@ -27,57 +28,37 @@ const catalog = {},
   sessions = new Map();
 let job = {},
   loaded = false;
-function event(target, name) {
-  return new Promise((ok, no) => {
-    const cleanup = () => {
-      clearTimeout(timer);
-      target.removeEventListener(name, done);
-      target.removeEventListener("error", err);
-    };
-    function done() {
-      cleanup();
-      ok();
-    }
-    function err() {
-      cleanup();
-      no(Error("Cannot decode video. Use a constant-frame-rate H.264 MP4."));
-    }
-    const timer = setTimeout(err, 18000);
-    target.addEventListener(name, done);
-    target.addEventListener("error", err);
+const samples = new Map();
+function input(key, url, fromTap = false) {
+  const task = openVideo(url, fromTap);
+  inputs.set(key, task);
+  task.catch(() => {
+    if (inputs.get(key) === task) inputs.delete(key);
+    if (url.startsWith("blob:")) URL.revokeObjectURL(url);
   });
+  return task;
 }
-async function openVideo(src) {
-  const v = document.createElement("video");
-  v.muted = true;
-  v.playsInline = true;
-  v.preload = "auto";
-  const ready = event(v, "loadeddata");
-  v.src = src;
-  await ready;
-  return v;
+function prime(key) {
+  if (samples.has(key) && !inputs.has(key))
+    input(key, "/samples/" + key + ".mp4", true);
 }
 async function readFrame(key, i) {
   const meta = catalog[key];
   if (!meta) throw Error("Choose an available video.");
   if (!inputs.has(key)) {
-    const source = key.startsWith("clip")
+    const url = key.startsWith("clip")
       ? URL.createObjectURL((await db("clips", "get", key)).file)
       : "/samples/" + key + ".mp4";
-    inputs.set(
-      key,
-      openVideo(source).catch((e) => {
-        inputs.delete(key);
-        throw e;
-      }),
-    );
+    input(key, url);
   }
   const v = await inputs.get(key);
   const time = Math.min(v.duration - 0.0001, (i + 0.4) / meta.fps);
-  if (Math.abs(v.currentTime - time) > 0.00001) {
-    const done = event(v, "seeked");
-    v.currentTime = time;
-    await done;
+  try {
+    await seekVideo(v, time);
+  } catch (error) {
+    inputs.delete(key);
+    if (v.src.startsWith("blob:")) URL.revokeObjectURL(v.src);
+    throw error;
   }
   const f = canvas(v.videoWidth, v.videoHeight);
   f.getContext("2d").drawImage(v, 0, 0);
@@ -89,8 +70,22 @@ function frame(...args) {
   pending = task.catch(() => {});
   return task;
 }
+async function previewFrame(key) {
+  const sample = samples.get(key);
+  if (sample?.url) {
+    const image = new Image();
+    image.src = sample.url;
+    try {
+      await image.decode();
+      return image;
+    } catch {
+      // A stale or unavailable still should not prevent video playback.
+    }
+  }
+  return frame(key, 0);
+}
 async function crop(key, i, rect) {
-  const f = await frame(key, i);
+  const f = i === 0 ? await previewFrame(key) : await frame(key, i);
   const [x, y, w, h] = rect,
     cut = canvas(w, h);
   cut.getContext("2d").drawImage(f, x, y, w, h, 0, 0, w, h);
@@ -190,9 +185,7 @@ async function inspect(file, count) {
     const thumb = c.toDataURL("image/jpeg"),
       fps = count / v.duration;
     if (count > 1) {
-      const seek = event(v, "seeked");
-      v.currentTime = (count - 0.6) / fps;
-      await seek;
+      await seekVideo(v, (count - 0.6) / fps);
     }
     return { thumb, width, height, count, fps };
   } finally {
@@ -289,10 +282,11 @@ async function loadReplay(key) {
 async function api(path, p, progress, signal) {
   if (path === "/state") {
     if (!loaded) {
-      Object.assign(
-        catalog,
-        await fetch("/catalog.json").then((r) => r.json()),
-      );
+      const presets = await fetch("/catalog.json").then((r) => r.json());
+      for (const [key, { preview, ...meta }] of Object.entries(presets)) {
+        catalog[key] = meta;
+        samples.set(key, preview);
+      }
       for (const k of await db("clips", "getAllKeys")) {
         const { meta, thumb } = await db("clips", "get", k);
         catalog[k] = meta;
@@ -338,8 +332,21 @@ async function api(path, p, progress, signal) {
   if (path === "/preview") {
     const tracker = new Tracker(p.tracker),
       frames = [];
-    const f = await frame(p.source, 0);
-    frames.push(await infer(f, p, tracker));
+    const preset = samples.get(p.source);
+    if (
+      preset?.detections &&
+      preset.model === p.model &&
+      preset.size === p.size &&
+      !(p.pose && preset.detections.some((row) => row.label === "person"))
+    ) {
+      // Only the matching sample and settings may use the build-time detections.
+      frames.push(tracker.step(preset.detections));
+      // Warm the detector without blocking the first visible result.
+      loadDetector(p).catch(() => {});
+    } else {
+      const f = p.image || (await previewFrame(p.source));
+      frames.push(await infer(f, p, tracker));
+    }
     return { device: "wasm", frames };
   }
   if (path === "/next") {
@@ -385,6 +392,8 @@ async function api(path, p, progress, signal) {
 }
 window.StudioHost = {
   api,
+  prime,
+  previewFrame,
   frame,
   crop,
   thumbnail: (k) => thumbs[k] || "/thumbnail/" + k + ".jpg",

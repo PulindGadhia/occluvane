@@ -568,14 +568,22 @@ function paint() {
     Object.keys(anchors).length +
     " target marks";
 }
-async function seek(n) {
+async function seek(n, { preview = false, id = ++revision } = {}) {
   if (!src) return;
-  const id = ++revision;
   frame = Math.min(src.count - 1, Math.max(0, n));
   clock();
-  const im = host
-    ? await host.frame(src.source, frame)
-    : await image("/frame/" + src.source + "/" + frame);
+  let im;
+  try {
+    im = host
+      ? await (preview
+          ? host.previewFrame(src.source)
+          : host.frame(src.source, frame))
+      : await image("/frame/" + src.source + "/" + frame);
+  } catch (error) {
+    // A previous preview/seek may finish after a tap on Play or a source change.
+    if (id !== revision) return;
+    throw error;
+  }
   if (id !== revision) return;
   base = im;
   resize(im);
@@ -648,6 +656,7 @@ async function play() {
   flash();
   const id = ++token;
   revision++;
+  if (host && src) host.prime(src.source);
   $("play").textContent = src ? "Ⅱ  Pause" : "■ Stop camera";
   $("status").textContent = page === "lab" ? "Preview" : "Starting engine…";
   if (
@@ -932,17 +941,24 @@ async function choose() {
     await seek(start - 1);
     return;
   }
-  // Show the original immediately. A stale preview must never overwrite playback.
-  $("status").textContent = host ? "Loading AI preview…" : "Analyzing preview…";
+  $("status").textContent = host ? "Opening preview…" : "Analyzing preview…";
   $("status").dataset.fresh = "true";
   display([]);
-  const pending = revision + 1;
-  await seek(0);
-  if (pending !== revision || active || page !== "live" || !src) return;
-  const job = revision;
+  const job = ++revision;
+  const current = () => job === revision && page === "live" && !active && src;
+  const slow = setTimeout(() => {
+    if (current()) $("status").textContent = "Tap Start tracking";
+  }, 6500);
   try {
-    const result = await api("/preview", options());
-    if (job !== revision || active || page !== "live") return;
+    await seek(0, { preview: true, id: job });
+    if (!current()) return;
+    const opts = options();
+    if (host) {
+      opts.image = base;
+      $("status").textContent = "Ready to track";
+    }
+    const result = await api("/preview", opts);
+    if (!current()) return;
     showProcessor(result.device);
     const previewLabels = new Map();
     previewRows = result.frames.map((rows, i) => {
@@ -950,9 +966,11 @@ async function choose() {
       trackBody(visible, i);
       return visible;
     });
-    $("status").textContent = "Preview · " + $("tracker").value;
     const index = previewRows.length - 1;
-    await seek(index);
+    if (index === 0) paint();
+    else await seek(index, { id: job });
+    if (!current()) return;
+    $("status").textContent = "Preview · " + $("tracker").value;
     if (
       !active &&
       page === "live" &&
@@ -962,9 +980,11 @@ async function choose() {
       $("empty").textContent =
         "No tracks yet. Start playback to check later frames.";
   } catch (e) {
-    if (job !== revision) return;
-    $("status").textContent = "Original frame";
-    notice("Preview unavailable. " + e.message);
+    if (!current()) return;
+    $("status").textContent = base ? "Original frame" : "Tap Start tracking";
+    if (!host || base) notice("Preview unavailable. " + e.message);
+  } finally {
+    clearTimeout(slow);
   }
 }
 async function navigate(p) {

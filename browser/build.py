@@ -1,5 +1,6 @@
 """Allow-list the public build. Never copy the local library or private experiments."""
 
+import hashlib
 import json
 import shutil
 import subprocess
@@ -14,7 +15,15 @@ import app
 
 out = Path("dist")
 modules = Path("browser/node_modules")
-for part in ["runtime", "samples", "models", "thumbnail", "runs/scene0", "licenses"]:
+for part in [
+    "runtime",
+    "samples",
+    "models",
+    "thumbnail",
+    "preview",
+    "runs/scene0",
+    "licenses",
+]:
     (out / part).mkdir(parents=True, exist_ok=True)
 for name in [
     "mark.svg",
@@ -47,7 +56,6 @@ html = html.replace(
     <meta name="description" content="Follow vehicles, map body movement and test what happens to a tracking ID when an object disappears. Video processing runs on your device.">
     <meta name="theme-color" content="#214aff">""",
 )
-(out / "index.html").write_text(html)
 for name in ["labels.json", "yolo26n.onnx", "yolo26s.onnx", "hand.task", "pose.task"]:
     shutil.copyfile(Path(".cache/online") / name, out / "models" / name)
 for name in ["ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"]:
@@ -74,6 +82,45 @@ for pkg in [
             shutil.copyfile(
                 file, out / "licenses" / (pkg.split("/")[-1] + "-" + file.name + ".txt")
             )
+
+
+def sample_preview(key, source):
+    # An actual frame at full resolution, independent of media autoplay policy.
+    frame = app.frame_at(source, 0)
+    height, width = frame.shape[:2]
+    path = "preview/" + key + ".webp"
+    if not cv2.imwrite(str(out / path), frame, [cv2.IMWRITE_WEBP_QUALITY, 101]):
+        raise RuntimeError("Could not write sample frame")
+    preview = {"url": "/" + path + "?v=" + hashlib.sha256(frame).hexdigest()[:12]}
+    if key == "highway":
+        size = 512
+        scale = min(size / width, size / height)
+        w, h = round(width * scale), round(height * scale)
+        dx, dy = round((size - w) / 2), round((size - h) / 2)
+        rgb = cv2.cvtColor(cv2.resize(frame, (w, h)), cv2.COLOR_BGR2RGB)
+        padded = cv2.copyMakeBorder(
+            rgb,
+            dy,
+            size - h - dy,
+            dx,
+            size - w - dx,
+            cv2.BORDER_CONSTANT,
+            value=(114, 114, 114),
+        )
+        rows = subprocess.run(
+            [
+                "node",
+                "browser/preview-detections.mjs",
+                *map(str, (width, height, size, dx, dy)),
+            ],
+            input=padded.transpose(2, 0, 1).tobytes(),
+            stdout=subprocess.PIPE,
+            check=True,
+        )
+        preview.update(model="n", size=size, detections=json.loads(rows.stdout))
+    return preview
+
+
 catalog = {}
 # Limit the catalog scan itself to built-in clips.
 app.SAMPLES = out / "samples"
@@ -85,13 +132,18 @@ for key in ["highway", "scene0", "scene20", "scene40"]:
 app.load_catalog()
 for key in ["highway", "scene0", "scene20", "scene40"]:
     meta = app.catalog[key]
-    catalog[key] = meta
+    catalog[key] = {**meta, "preview": sample_preview(key, app.source(key))}
     im = app.frame_at(app.source(key), int(meta["count"] * 0.22))
     cv2.imwrite(
         str(out / "thumbnail" / (key + ".jpg")),
         cv2.resize(im, (192, round(192 * meta["height"] / meta["width"]))),
     )
 (out / "catalog.json").write_text(json.dumps(catalog))
+html = html.replace(
+    "</head>",
+    f'<link rel="preload" as="image" href="{catalog["highway"]["preview"]["url"]}">\n  </head>',
+)
+(out / "index.html").write_text(html)
 folder = out / "runs/scene0"
 with zipfile.ZipFile(folder / "bundle.zip", "w") as z:
     for name in [

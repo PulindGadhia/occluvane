@@ -4,7 +4,7 @@ import {
   PoseLandmarker,
   HandLandmarker,
 } from "@mediapipe/tasks-vision";
-import { overlap, decode } from "./track.mjs";
+import { detectionRows } from "./track.mjs";
 
 ort.env.wasm.wasmPaths = location.origin + "/runtime/";
 ort.env.wasm.numThreads = crossOriginIsolated
@@ -28,7 +28,7 @@ export function canvas(w, h) {
   c.height = h;
   return c;
 }
-export async function detect(frame, opts) {
+export async function loadDetector(opts) {
   const [model, labels] = await Promise.all([
     once(opts.model, () =>
       ort.InferenceSession.create("/models/yolo26" + opts.model + ".onnx", {
@@ -37,6 +37,10 @@ export async function detect(frame, opts) {
     ),
     once("labels", () => fetch("/models/labels.json").then((r) => r.json())),
   ]);
+  return [model, labels];
+}
+export async function detect(frame, opts) {
+  const [model, labels] = await loadDetector(opts);
   const n = opts.size || 512,
     w = frame.width,
     h = frame.height,
@@ -58,28 +62,11 @@ export async function detect(frame, opts) {
   const result = await model.run({
     images: new ort.Tensor("float32", input, [1, 3, n, n]),
   });
-  const out = decode(result.detections, labels.length),
-    rows = [];
-  for (let i = 0; i < out.length; i += 6) {
-    if (out[i + 4] < 0.14) continue;
-    const label = labels[Math.round(out[i + 5])];
-    const box = [0, 1, 2, 3].map((k) =>
-      Math.max(
-        0,
-        Math.min(k % 2 ? h : w, (out[i + k] - (k % 2 ? dy : dx)) / scale),
-      ),
-    );
-    if (
-      !label ||
-      box[2] - box[0] < 3 ||
-      box[3] - box[1] < 4 ||
-      rows.some((o) => o.label === label && overlap(o.box, box) > 0.48)
-    )
-      continue;
-    rows.push({ label, confidence: Math.round(1000 * out[i + 4]) / 1000, box });
+  try {
+    return detectionRows(result.detections, labels, w, h, scale, dx, dy);
+  } finally {
+    result.detections.dispose();
   }
-  result.detections.dispose();
-  return rows;
 }
 const body = [
   0,
