@@ -200,6 +200,21 @@
           " issues\n" +
           Array.from(errors).slice(0, 12).join(" | ");
       };
+      expect(
+        by("sampleHint").clientHeight >= 44,
+        "Missing sample video prompt",
+      );
+      let openCount = 0;
+      by("file").addEventListener(
+        "click",
+        (event) => {
+          event.preventDefault();
+          openCount++;
+        },
+        { once: true },
+      );
+      by("sampleHint").click();
+      expect(openCount === 1, "Sample prompt did not open the video picker");
       await widths("Live");
       by("guide").click();
       await widths("Help");
@@ -229,6 +244,10 @@
         "camera",
       ]) {
         await choose(f, page);
+        expect(
+          by("sampleHint").hidden === ["runs", "camera"].includes(page),
+          "Incorrect sample prompt for " + page,
+        );
         await widths(page);
         if (page === "lab") {
           by("draw").click();

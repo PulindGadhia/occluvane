@@ -107,6 +107,7 @@
           send([file], ext === "mp4" || ext === "m4v");
           await until(() => !by("upload").disabled);
           check(by("notice").hidden, ext + " · " + by("notice").textContent);
+          check(by("sampleHint").hidden, "Imported clip labeled as a sample");
           const key = by("source").value;
           const item = (await api("/state")).sources[key];
           const count = lengths[ext] || 12;

@@ -1336,6 +1336,10 @@ const sourceName = (key) =>
   key === "camera" ? "Webcam" : (state.sources[key]?.name ?? "Video");
 function updateSource() {
   const current = $("source").value;
+  $("sampleHint").hidden =
+    page === "runs" ||
+    current === "camera" ||
+    !Object.hasOwn(sceneNotes, current);
   $("sourceLabel").textContent = sourceName(current);
   $("source").title = "Choose video · " + sourceName(current);
   $("source").setAttribute(
@@ -1578,6 +1582,7 @@ async function importFiles(files) {
     $("upload").disabled = false;
   }
 }
+$("sampleHint").onclick = () => $("upload").click();
 $("upload").onclick = () => $("file").click();
 $("file").onchange = (event) => {
   const files = Array.from(event.target.files);
