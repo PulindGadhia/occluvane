@@ -6,7 +6,7 @@ Local object tracking, whole-body movement analysis and an interactive experimen
 
 On macOS, double-click **Launch Occluvane.command** in Finder. If the server is already running, open [Occluvane](http://127.0.0.1:8765). The app binds to this computer only. Keep the terminal running while you work. Press Control-C there to stop the server.
 
-For a fresh checkout, install uv and FFmpeg with the libx264 encoder, then run these commands in the project directory.
+For a fresh checkout, install uv and a recent FFmpeg build with ffprobe, the fd protocol and the libx264 encoder, then run these commands in the project directory.
 
 ```sh
 bash setup.sh
@@ -33,7 +33,7 @@ The Python studio listens on 127.0.0.1 for a single local user. Keep this server
 
 | Internship requirement | Implementation and evidence |
 |---|---|
-| Real-time webcam or video input | Browser camera frames are decoded by OpenCV. OpenCV VideoCapture reads uploaded MP4s. Both paths were exercised locally. |
+| Real-time webcam or video input | Browser camera frames are decoded by OpenCV. FFmpeg checks imports and converts other formats for OpenCV VideoCapture. Both paths were exercised locally. |
 | Pretrained detector | YOLO26s or YOLO26n with the original pretrained weights. |
 | Process video frames and draw boxes | OpenCV decodes sequentially. The browser draws boxes and the experiment exporter renders combined panels. The upload integration test checks every index of a 180-frame file. |
 | Apply object tracking | ByteTrack and Ultralytics Tracker associate detections over time. The assignment gives SORT and Deep SORT as examples. These are alternative tracking algorithms. |
@@ -41,7 +41,7 @@ The Python studio listens on 127.0.0.1 for a single local user. Keep this server
 
 ## Track a person and their gestures
 
-1. Go to **Live studio**. Choose **Webcam**, **Import MP4**, or **Pedestrian tests → Courtyard**. **Body & hand tracking** is enabled by default in Tracking settings. Start tracking to analyze the sequence.
+1. Go to **Live studio**. Choose **Webcam**, **Import video**, or **Pedestrian tests → Courtyard**. **Body & hand tracking** is enabled by default in Tracking settings. Start tracking to analyze the sequence.
 2. Keep your shoulders and wrists visible. Raise one or both hands above your shoulders, or wave a raised hand from side to side. Step back to include legs and feet. For finger details use good lighting and keep your hands closer to the camera, with your arms still visible.
 3. Cyan dots and lines follow the person's left side and amber follows their right. Motion trails show recent wrist paths. Each tracked person has a separate history. Select the label next to a person's photo to focus on that ID.
 4. For video files, **Save motion** exports the current pass as JSON. Preview contains only the opening frames. Wait for playback to finish for a full pass. Save before starting a new pass or switching sources. Frame numbers start at zero and time uses the source FPS. Only frames with a usable pose appear. Points are pixel coordinates from the top left, in the order listed in the file. Missing points are null.
@@ -66,7 +66,7 @@ Click the current video name above the player. Each preview comes from that clip
 |---|---|
 | Motorway | Demonstrate traffic detection, class counts, object photos and ID recovery on a preset example. |
 | Webcam | Demonstrate real-time tracking in Live studio. The camera starts only when you start tracking. |
-| My videos | Reopen a local recording or select Import MP4 to add one. |
+| My videos | Reopen a local recording or select Import video to add one. |
 | Pedestrian tests | Use Courtyard for several pedestrians, Walkway for a single marked walker, or Turn for a change in direction. These examples expand automatically in Occlusion lab. |
 
 The picker shows an identical uploaded file once. Different files with matching names get numbered labels. New imports retain a display name based on the filename. Older clips without a saved name use their local file date and time. Uploaded footage and its labels stay out of the submission packages.
@@ -86,9 +86,9 @@ The red trash icon opens a confirmation dialog. **Cancel** or Escape keeps the u
 
 ### Clip limits and mask editor
 
-Select the information icon for **How it works** for supported input limits. YOLO26 covers 80 COCO categories. Unfamiliar classes, tiny objects, motion blur, darkness and overlaps can cause missing or incorrect labels. IDs are temporary. Import a constant-frame-rate MP4 under 80 MB, up to 600 frames at 4K or below. Use at least four seconds with a clearly visible target. Select the last clear frame in the lab, click **Set start here**, then click the center of the target. Use the frame buttons to mark that same object after the obstruction. Uncheck **Preview** to see through it while marking. Add extra points along turns or crossings. Select **Draw mask** and drag a rectangle or click two opposite corners over the target's path. Press Escape to discard an unfinished rectangle and keep your previous mask. Check that it covers the intended object throughout the selected interval. Leave a full second after the longest mask. The preview shows the longest selected duration.
+Select the information icon for **How it works** for supported input limits. YOLO26 covers 80 COCO categories. Unfamiliar classes, tiny objects, motion blur, darkness and overlaps can cause missing or incorrect labels. IDs are temporary. Choose **Import video** or drag one clip into the studio. MP4, MOV, MPEG-4, AVI, WebM, MKV and other common formats work with supported codecs. Use clips up to 80 MB and 600 frames at 4K or below. Constant-frame-rate footage works best. Use at least four seconds with a clearly visible target. Select the last clear frame in the lab, click **Set start here**, then click the center of the target. Use the frame buttons to mark that same object after the obstruction. Uncheck **Preview** to see through it while marking. Add extra points along turns or crossings. Select **Draw mask** and drag a rectangle or click two opposite corners over the target's path. Press Escape to discard an unfinished rectangle and keep your previous mask. Check that it covers the intended object throughout the selected interval. Leave a full second after the longest mask. The preview shows the longest selected duration.
 
-Imported clips persist locally in samples with generated storage keys and separate display labels. For the webcam, select Webcam and start tracking. Allow browser access if prompted. Frames go only to the loopback Python service for processing. No microphone is requested. Once frames start arriving, select **Record overlay**. Select **Finish recording** or let the clip end. Review **Last recording** below the player and select **Download recording** before reloading the page or making another recording. The browser chooses MP4 when supported, with WebM as a fallback. Browser camera and recording support vary. No camera footage is saved by default.
+Imported clips persist locally in samples with generated storage keys and separate display labels. FFmpeg can create a silent H.264 copy for analysis. The original file is unchanged. For the webcam, select Webcam and start tracking. Allow browser access if prompted. Frames go only to the loopback Python service for processing. No microphone is requested. Once frames start arriving, select **Record overlay**. Select **Finish recording** or let the clip end. Review **Last recording** below the player and select **Download recording** before reloading the page or making another recording. The browser chooses MP4 when supported, with WebM as a fallback. Browser camera and recording support vary. No camera footage is saved by default.
 
 ### How scoring works
 

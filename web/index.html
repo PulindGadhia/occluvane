@@ -331,11 +331,20 @@
                     <path d="M6 9l6 6 6-6" />
                   </svg>
                 </button>
-                <button id="upload" title="Import MP4" aria-label="Import MP4">
+                <button
+                  id="upload"
+                  title="Choose a video or drop it anywhere in the studio"
+                  disabled
+                >
                   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5" /></svg
-                  >Import MP4</button
-                ><input hidden type="file" accept="video/mp4,.mp4" id="file" />
+                  >Import video</button
+                ><input
+                  hidden
+                  type="file"
+                  accept="video/*,.mp4,.mpeg4,.mpeg-4,.mp4v,.m4v,.mov,.qt,.avi,.webm,.mkv,.mpg,.mpeg,.mpe,.wmv,.asf,.flv,.f4v,.ts,.mts,.m2ts,.3gp,.3g2,.ogv,.ogg,.vob,.mxf,.divx,.m2v,.h264,.hevc"
+                  id="file"
+                />
               </div>
               <select id="history" aria-label="Experiment" hidden></select>
               <span class="badge"><i></i><span id="status">Preview</span></span>
@@ -525,6 +534,21 @@
       <img src="/mark.svg" width="23" height="20" alt="" />
       <span>Built by <strong>Pulind Gadhia</strong></span>
     </footer>
+    <div id="dropHint" hidden>
+      <div>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5" />
+        </svg>
+        <strong>Drop a video to import</strong>
+        <span>One clip · Up to 80 MB, 600 frames and 4K</span>
+      </div>
+    </div>
+    <dialog id="importProgress" aria-labelledby="importTitle">
+      <h2 id="importTitle">Importing video</h2>
+      <p id="importName"></p>
+      <p id="importStatus" role="status"></p>
+      <button id="cancelImport" hidden>Cancel conversion</button>
+    </dialog>
     <dialog id="sourcePicker" aria-labelledby="pickerTitle">
       <button class="close" aria-label="Close video picker">×</button>
       <h2 id="pickerTitle">Choose video</h2>
@@ -542,8 +566,12 @@
       <button id="pickerImport" class="primary wide">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5" /></svg
-        >Import MP4
+        >Import video
       </button>
+      <p class="importHint">
+        Choose a file or drop it here. MP4, MOV, MPEG-4, WebM, AVI, MKV and
+        more.
+      </p>
     </dialog>
     <dialog
       id="manageVideo"
@@ -683,9 +711,14 @@
           identify individual people or read plates.
         </p>
         <p>
-          Use a well-lit, constant-frame-rate MP4 up to 80 MB and 600 frames, at
-          4K or below. At 30 FPS that’s 20 seconds. Use a locally saved clip or
-          select Webcam and start tracking.
+          Choose Import video or drop one clip into the studio. Try MP4, MPEG-4,
+          MOV, WebM, AVI, MKV or MPEG. Other formats depend on the codec.
+          Conversion runs on this device and may take a moment. The original
+          file stays unchanged.
+        </p>
+        <p>
+          Use a well-lit video up to 80 MB and 600 frames at 4K or below. At 30
+          FPS that’s 20 seconds. Constant frame rates work best.
         </p>
         <p>
           Small, blurred or hidden objects may be missed. IDs can change after

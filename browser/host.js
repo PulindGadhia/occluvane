@@ -108,7 +108,104 @@ function unique(name, key) {
     n = name.slice(0, 76) + " (" + i + ")";
   return n;
 }
-async function upload(file) {
+const videoSuffix =
+  /\.(mp4|mpeg-?4|mp4v|m4v|mov|qt|webm|mkv|avi|mpg|mpeg|mpe|ts|mts|m2ts|3gp|3g2|wmv|asf|flv|f4v|ogv|ogg|vob|mxf|divx|m2v|h264|hevc)$/i;
+function convertVideo(buffer, progress, signal) {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker("/runtime/import-worker.js", { type: "module" });
+    function finish(error, output) {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", cancel);
+      worker.terminate();
+      if (error) reject(error);
+      else resolve(new Blob([output], { type: "video/mp4" }));
+    }
+    const cancel = () =>
+      finish(new DOMException("Import cancelled", "AbortError"));
+    const timer = setTimeout(
+      () => finish(Error("Conversion timed out. Try a shorter clip.")),
+      180000,
+    );
+    signal?.addEventListener("abort", cancel, { once: true });
+    worker.onerror = () =>
+      finish(
+        Error(
+          "Could not load the video converter. Check your connection or try an H.264 MP4.",
+        ),
+      );
+    worker.onmessage = ({ data }) => {
+      if (data.error) finish(Error(data.error));
+      else if (data.output) finish(null, data.output);
+      else
+        progress(
+          data.progress
+            ? "Converting video · " + data.progress + "%"
+            : "Converting video…",
+        );
+    };
+    progress("Loading video converter…");
+    worker.postMessage(buffer, [buffer]);
+  });
+}
+function mp4Track(buffer) {
+  if (
+    String.fromCharCode(
+      ...new Uint8Array(buffer, 0, Math.min(8, buffer.byteLength)),
+    ).slice(4) !== "ftyp"
+  )
+    return;
+  try {
+    const parser = createFile();
+    let track;
+    parser.onReady = (info) => (track = info.videoTracks[0]);
+    buffer.fileStart = 0;
+    parser.appendBuffer(buffer);
+    parser.flush();
+    return track;
+  } catch {
+    return undefined;
+  }
+}
+async function inspect(file, count) {
+  if (!count || count > 600) throw Error("Choose a video with 1–600 frames.");
+  const url = URL.createObjectURL(file);
+  let v;
+  try {
+    v = await openVideo(url);
+    const width = v.videoWidth,
+      height = v.videoHeight;
+    if (
+      !Number.isFinite(v.duration) ||
+      v.duration <= 0 ||
+      !width ||
+      !height ||
+      width * height > 3840 * 2160
+    )
+      throw Error("Choose a readable video at 4K or below.");
+    const c = canvas(
+      192,
+      Math.max(1, Math.min(768, Math.round((192 * height) / width))),
+    );
+    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    const thumb = c.toDataURL("image/jpeg"),
+      fps = count / v.duration;
+    if (count > 1) {
+      const seek = event(v, "seeked");
+      v.currentTime = (count - 0.6) / fps;
+      await seek;
+    }
+    return { thumb, width, height, count, fps };
+  } finally {
+    if (v) {
+      v.removeAttribute("src");
+      v.load();
+    }
+    URL.revokeObjectURL(url);
+  }
+}
+async function upload(file, progress = () => {}, signal) {
+  if (!file.size || file.size > 80 * 1024 ** 2)
+    throw Error("Choose a nonempty video up to 80 MB.");
   const buffer = await file.arrayBuffer();
   const hash = await crypto.subtle.digest("SHA-256", buffer);
   const key =
@@ -117,49 +214,41 @@ async function upload(file) {
       b.toString(16).padStart(2, "0"),
     ).join("");
   if (catalog[key]) return catalog[key];
-  const parser = createFile();
-  let track;
-  parser.onReady = (info) => (track = info.videoTracks[0]);
-  buffer.fileStart = 0;
-  parser.appendBuffer(buffer);
-  parser.flush();
-  const count = track?.nb_samples;
-  if (!count || count > 600) throw Error("Use an MP4 of 1–600 frames.");
-  const url = URL.createObjectURL(file);
-  try {
-    const v = await openVideo(url),
-      width = v.videoWidth,
-      height = v.videoHeight;
-    if (
-      !Number.isFinite(v.duration) ||
-      v.duration <= 0 ||
-      width * height > 3840 * 2160
-    )
-      throw Error("Choose an MP4 up to 4K.");
-    const name = unique(
-      file.name
-        .replace(/\.mp4$/i, "")
-        .trim()
-        .slice(0, 85) || "Imported video",
-    );
-    const meta = {
-      source: key,
-      name,
-      width,
-      height,
-      count,
-      fps: count / v.duration,
-    };
-    const c = canvas(192, Math.round((192 * height) / width));
-    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-    const thumb = c.toDataURL("image/jpeg");
-    await db("clips", "put", { meta, file, thumb }, key);
-    thumbs[key] = thumb;
-    catalog[key] = meta;
-    return meta;
-  } finally {
-    URL.revokeObjectURL(url);
+  const track = mp4Track(buffer);
+  if (
+    track?.nb_samples > 600 ||
+    track?.video?.width * track?.video?.height > 3840 * 2160
+  )
+    throw Error("Choose a clip with up to 600 frames at 4K or below.");
+  let playable = file,
+    details;
+  // Most MP4s and compatible QuickTime files won't need the converter.
+  if (
+    track?.nb_samples &&
+    /^(avc1|avc3|hvc1|hev1|av01|vp09)/.test(track.codec)
+  ) {
+    playable = file.slice(0, file.size, "video/mp4");
+    try {
+      details = await inspect(playable, track.nb_samples);
+    } catch {
+      /* Try decoding the actual stream in FFmpeg. */
+    }
   }
+  if (!details) {
+    playable = await convertVideo(buffer, progress, signal);
+    progress("Checking converted video…");
+    const converted = mp4Track(await playable.arrayBuffer());
+    details = await inspect(playable, converted?.nb_samples);
+  }
+  const { thumb, ...properties } = details;
+  const name = unique(
+    file.name.replace(videoSuffix, "").trim().slice(0, 85) || "Imported video",
+  );
+  const meta = { source: key, name, ...properties };
+  await db("clips", "put", { meta, file: playable, thumb }, key);
+  thumbs[key] = thumb;
+  catalog[key] = meta;
+  return meta;
 }
 let sequence = Promise.resolve();
 function infer(f, opts, tracker) {
@@ -192,7 +281,7 @@ async function loadReplay(key) {
     urls[k] = URL.createObjectURL(blob);
   return item.results;
 }
-async function api(path, p) {
+async function api(path, p, progress, signal) {
   if (path === "/state") {
     if (!loaded) {
       Object.assign(
@@ -214,7 +303,7 @@ async function api(path, p) {
       job,
     };
   }
-  if (path === "/upload") return upload(p);
+  if (path === "/upload") return upload(p, progress, signal);
   if (path.startsWith("/videos/")) {
     const key = p.source,
       entry = await db("clips", "get", key);
@@ -230,10 +319,7 @@ async function api(path, p) {
       delete thumbs[key];
       return { deleted: key };
     }
-    const name = p.name
-      .trim()
-      .replace(/\.mp4$/i, "")
-      .trim();
+    const name = p.name.trim().replace(videoSuffix, "").trim();
     if (!name || name.length > 85 || unique(name, key) !== name)
       throw Error("Choose a unique video name.");
     entry.meta.name = name;

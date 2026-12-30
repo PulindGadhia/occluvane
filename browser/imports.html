@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Occluvane · Import tests</title>
+  <style>
+    body {
+      font: 16px system-ui;
+      background: #f4f7fc;
+      color: #101e39;
+    }
+    iframe {
+      border: 1px solid #abc;
+      max-width: 100%;
+    }
+  </style>
+  <h1>Video import tests</h1>
+  <pre id="log" role="status">Starting studio…</pre>
+  <iframe src="/" width="390" height="840" title="Test studio"></iframe>
+  <script>
+    const frame = document.querySelector("iframe"),
+      log = document.getElementById("log");
+    const status = (message) => {
+      document.title = message + " · Import tests";
+      log.textContent = message;
+    };
+    async function until(fn) {
+      for (let i = 0; i < 600; i++) {
+        if (fn()) return;
+        await new Promise((ok) => setTimeout(ok, 100));
+      }
+      throw Error("Timeout " + fn.toString().slice(0, 120));
+    }
+    function check(ok, msg) {
+      if (!ok) throw Error(msg);
+    }
+    async function run() {
+      const by = (id) => frame.contentDocument?.getElementById(id);
+      await until(() => by("status")?.textContent.startsWith("Preview ·"));
+      const w = frame.contentWindow,
+        api = w.StudioHost.api;
+      const prior = (await api("/state")).sources;
+      const owned = new Set();
+      function send(files, picker = false) {
+        const dt = new DataTransfer();
+        for (const file of files) dt.items.add(file);
+        if (picker) {
+          by("file").files = dt.files;
+          by("file").dispatchEvent(new Event("change", { bubbles: true }));
+          return;
+        }
+        for (const name of ["dragenter", "dragover", "drop"]) {
+          const event = new DragEvent(name, {
+            dataTransfer: dt,
+            bubbles: true,
+            cancelable: true,
+          });
+          by("sourcePicker").open
+            ? by("sourcePicker").dispatchEvent(event)
+            : by("screen").dispatchEvent(event);
+          check(event.defaultPrevented, "Drop not handled");
+          check(
+            by("dropHint").hidden === (name === "drop"),
+            "Incorrect drop highlight",
+          );
+        }
+      }
+      try {
+        const bad = new File(["not video"], "bad.MOV", {
+          type: "video/quicktime",
+        });
+        send([bad, bad]);
+        check(
+          by("notice").textContent.includes("one video"),
+          "Multiple file warning missing",
+        );
+        send([bad]);
+        await until(() => !by("upload").disabled);
+        check(
+          by("notice").textContent.includes("readable video"),
+          "Invalid file: " + by("notice").textContent,
+        );
+        const exts = [
+          "mp4",
+          "mov",
+          "m4v",
+          "webm",
+          "avi",
+          "mpg",
+          "mkv",
+          "wmv",
+          "ts",
+          "flv",
+          "3gp",
+        ];
+        let passed = 0;
+        for (const ext of exts) {
+          status(passed + " passed · Testing " + ext);
+          const blob = await (await fetch("/road." + ext)).blob();
+          const label = "Traffic " + ext;
+          const file = new File(
+            [blob],
+            label + "." + (ext === "m4v" ? "MPEG-4" : ext.toUpperCase()),
+            { type: blob.type },
+          );
+          if (ext === "mov") by("source").click();
+          send([file], ext === "mp4" || ext === "m4v");
+          await until(() => !by("upload").disabled);
+          check(by("notice").hidden, ext + " · " + by("notice").textContent);
+          const key = by("source").value;
+          const item = (await api("/state")).sources[key];
+          if (!prior[key] && item?.name === label) owned.add(key);
+          check(
+            item?.name === label && item.count === 12 && item.width === 480,
+            ext + " metadata " + JSON.stringify(item),
+          );
+          check(
+            by("status").textContent.startsWith("Preview ·") &&
+              +by("count").textContent > 0,
+            ext + " no detections",
+          );
+          const last = await w.StudioHost.frame(key, 11);
+          check(last.width === 480 && last.height === 270, "Last frame failed");
+          if (ext === "webm") {
+            by("play").click();
+            await until(() => Number(by("seek").value) >= 3);
+            if (by("status").textContent.startsWith("Tracking"))
+              by("play").click();
+            send([file]);
+            await until(() => !by("upload").disabled);
+            check(by("source").value === key, "Duplicate upload");
+          }
+          passed++;
+        }
+        status("PASS · 11 formats, tracking, duplicate and invalid drops");
+      } finally {
+        for (const key of owned) await api("/videos/delete", { source: key });
+      }
+    }
+    run().catch((err) => status("FAIL · " + err.message));
+  </script>
+</html>

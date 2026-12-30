@@ -1,0 +1,12 @@
+Occluvane uses the unmodified single-thread ESM build of @ffmpeg/core 0.13.0.
+The package declares GPL-2.0-or-later. See FFmpeg-GPLv2.txt. The JavaScript
+wrapper notice is copied from the package into the deployed licenses folder.
+
+Source and build instructions
+https://github.com/ffmpegwasm/ffmpeg.wasm
+https://github.com/ffmpegwasm/ffmpeg.wasm/tree/main/packages/core
+https://ffmpeg.org/download.html
+https://code.videolan.org/videolan/x264
+
+Package and version
+https://www.npmjs.com/package/@ffmpeg/core/v/0.13.0

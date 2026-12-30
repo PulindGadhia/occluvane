@@ -56,8 +56,13 @@ for name in ["vision_wasm_internal.js", "vision_wasm_internal.wasm"]:
     shutil.copyfile(
         modules / "@mediapipe/tasks-vision/wasm" / name, out / "runtime" / name
     )
+for name in ["ffmpeg-core.js", "ffmpeg-core.wasm"]:
+    shutil.copyfile(modules / "@ffmpeg/core/dist/esm" / name, out / "runtime" / name)
+for name in ["convert.mjs", "import-worker.js"]:
+    shutil.copyfile(Path("browser") / name, out / "runtime" / name)
 shutil.copytree("browser/licenses", out / "licenses", dirs_exist_ok=True)
 for pkg in [
+    "@ffmpeg/core",
     "onnxruntime-web",
     "@mediapipe/tasks-vision",
     "mp4box",

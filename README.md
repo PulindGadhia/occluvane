@@ -33,6 +33,12 @@ The studio also follows body movement, draws connected joints and wrist trails, 
 
 > **Privacy** · The public app downloads models and demo files. Imported videos, webcam frames and new experiment results are processed on your device. Imported clips and saved experiments live in browser storage for this site. Clearing site data can remove them. Download important results first.
 
+### Bring your own video
+
+Choose **Import video** or drag a single file onto the studio or the open video picker. Occluvane checks the actual video track and opens the clip for analysis. Reopen it under **My videos**.
+
+The tested formats include MP4, QuickTime MOV, MPEG-4 Part 2 (M4V), WebM, AVI, MKV, MPEG program streams, MPEG-TS, WMV, FLV and 3GP. The browser loads [FFmpeg WebAssembly](https://ffmpegwasm.netlify.app/docs/overview/) only when conversion is needed. You can cancel browser conversion. The analysis copy may be re-encoded without sound. Your original stays unchanged.
+
 ### Using a phone
 
 - Rotate to landscape or tap **Full screen** to inspect tracking labels. On slower devices, use **Nano** at **512** in Tracking settings.
@@ -43,7 +49,7 @@ The studio also follows body movement, draws connected joints and wrist trails, 
 
 | Workspace | What you control | What you get |
 | --- | --- | --- |
-| **Live studio** | Camera or MP4, model, resolution, tracking method and visual overlays | Labels, IDs, current counts, per-ID photos, joint paths, gesture labels and overlay recordings |
+| **Live studio** | Camera or video file, model, resolution, tracking method and visual overlays | Labels, IDs, current counts, per-ID photos, joint paths, gesture labels and overlay recordings |
 | **Occlusion lab** | Target checkpoints, obstruction rectangle and 250, 500 or 1,000 ms duration | A controlled comparison of two tracking methods on identical footage |
 | **Replays** | Experiment, tracker, mask duration and frame | A four-panel replay, ID recovery verdicts, CSV, JSON, report and ZIP |
 
@@ -53,7 +59,7 @@ The studio also follows body movement, draws connected joints and wrist trails, 
 
 ```mermaid
 flowchart LR
-    A[MP4] --> B[Mark a target]
+    A[Video clip] --> B[Mark a target]
     B --> C[Original frames]
     B --> D[Frames with a temporary mask]
     C --> E[YOLO26 detections]
@@ -113,7 +119,7 @@ The Python suite exercises detection, video imports, camera input with a sample 
 
 ## Practical limits
 
-- Use a constant-frame-rate H.264 MP4 up to **80 MB, 600 frames and 4K**. At 30 FPS, 600 frames is 20 seconds. Short 720p clips are a good starting point.
+- Use clips up to **80 MB, 600 frames and 4K**. The converted copy must also fit the limits. Some codecs, damaged files and protected videos cannot be imported. Constant-frame-rate H.264 MP4 works best. At 30 FPS, 600 frames is 20 seconds. Short 720p clips are a good starting point.
 - The first browser launch downloads the detector and runtime. Pose and hand models load as needed. Use Nano at 512 for speed. Crowded scenes and higher resolutions take longer.
 - Webcam access requires permission. Browser pose rendering uses WebGL, and new browser replays need an H.264 WebCodecs encoder. Recording formats depend on the browser.
 - Small, blurred and hidden objects can be missed. Waving and raised hands are estimates based on wrist and shoulder motion. A missing joint appears as null in the motion file. The studio does not read plates or identify people.
@@ -124,7 +130,7 @@ The Python suite exercises detection, video imports, camera input with a sample 
 | --- | --- |
 | [app.py](app.py) · [engine.py](engine.py) · [pose.py](pose.py) | Local API, detector, trackers, pose model, scoring and video rendering |
 | [web/](web/) | Shared studio interface, SVG animation, photo gallery and skeleton renderer |
-| [browser/](browser/) | Browser inference, tracking, MP4 import, storage, replay encoding and Vercel build |
+| [browser/](browser/) | Browser inference, tracking, video import, storage, replay encoding and Vercel build |
 | [evidence/](evidence/) | Selected demo experiments and movement data |
 | [Background research](BASELINE_PLAN.md) · [Project plan](PROJECT_PLAN.md) | Original design decisions and research history |
 

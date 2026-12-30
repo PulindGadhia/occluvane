@@ -5,6 +5,7 @@ import hashlib
 import json
 import mimetypes
 import re
+import subprocess
 import tempfile
 import threading
 import time
@@ -39,6 +40,11 @@ job = {}
 live = {}
 catalog = {}
 import_lock = threading.Lock()
+VIDEO_SUFFIX = re.compile(
+    r"\.(mp4|mpeg-?4|mp4v|m4v|mov|qt|webm|mkv|avi|mpg|mpeg|mpe|ts|mts|m2ts|"
+    r"3gp|3g2|wmv|asf|flv|f4v|ogv|ogg|vob|mxf|divx|m2v|h264|hevc)$",
+    re.IGNORECASE,
+)
 
 
 def source(key):
@@ -50,7 +56,7 @@ def source(key):
 def display_name(filename):
     # Use the filename strictly as a label. The storage path is always generated.
     name = filename.replace("\\", "/").split("/")[-1]
-    name = re.sub(r"(?i)\.mp4$", "", name)
+    name = VIDEO_SUFFIX.sub("", name)
     name = "".join(c for c in name if c.isprintable())
     return " ".join(name.split())[:85].strip() or "Imported video"
 
@@ -67,12 +73,119 @@ def unique_name(label):
 
 
 def find_upload(digest):
-    return next((v for v in list(catalog.values()) if v.get("digest") == digest), None)
+    return next(
+        (
+            v
+            for v in list(catalog.values())
+            if digest in (v.get("digest"), v.get("original_digest"))
+        ),
+        None,
+    )
+
+
+def prepare_video(raw, destination):
+    """Probe actual streams. Only the temporary input descriptor is readable by FFmpeg."""
+    if not raw or len(raw) > 80 * 1024**2:
+        raise ValueError("Choose a nonempty video up to 80 MB.")
+    # No URLs, image sequences or external playlist references.
+    options = [
+        "-v",
+        "error",
+        "-protocol_whitelist",
+        "fd",
+        "-format_whitelist",
+        (
+            "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,mpeg,mpegts,mpegvideo,"
+            "m4v,asf,flv,ogg,mxf,h264,hevc,dv,rm,nut,wtv,yuv4mpegpipe"
+        ),
+    ]
+    try:
+        with tempfile.TemporaryFile() as video:
+            video.write(raw)
+            video.seek(0)
+            probe = subprocess.run(
+                [
+                    "ffprobe",
+                    *options,
+                    "-select_streams",
+                    "V:0",
+                    "-show_entries",
+                    "stream=width,height,nb_frames,codec_name:format=format_name",
+                    "-of",
+                    "json",
+                    "fd:",
+                ],
+                stdin=video,
+                capture_output=True,
+                timeout=20,
+                check=True,
+            )
+            data = json.loads(probe.stdout)
+            stream = data["streams"][0]
+            pixels = stream["width"] * stream["height"]
+            if pixels <= 0:
+                raise ValueError("No readable video track found.")
+            if pixels > 3840 * 2160 or int(stream.get("nb_frames", 0)) > 600:
+                raise ValueError("Choose a clip with up to 600 frames at 4K or below.")
+            if (
+                data["format"]["format_name"].startswith("mov,")
+                and stream["codec_name"] == "h264"
+                and stream.get("nb_frames")
+            ):
+                destination.write_bytes(raw)
+                return
+            video.seek(0)
+            # Decode one extra frame to reject long clips with no indexed frame count.
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-nostdin",
+                    "-xerror",
+                    *options,
+                    "-i",
+                    "fd:",
+                    "-map",
+                    "0:V:0",
+                    "-an",
+                    "-map_metadata",
+                    "-1",
+                    "-frames:v",
+                    "601",
+                    "-fps_mode",
+                    "passthrough",
+                    "-vf",
+                    "pad=ceil(iw/2)*2:ceil(ih/2)*2",
+                    "-c:v",
+                    "libx264",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-preset",
+                    "veryfast",
+                    "-crf",
+                    "17",
+                    "-fs",
+                    "83886080",
+                    str(destination),
+                ],
+                stdin=video,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=150,
+                check=True,
+            )
+            if destination.stat().st_size >= 80 * 1024**2:
+                raise ValueError("Converted video exceeds 80 MB. Use a shorter clip.")
+    except FileNotFoundError as exc:
+        raise ValueError("Install FFmpeg and ffprobe to import videos.") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("Video conversion timed out. Try a shorter clip.") from exc
+    except (subprocess.CalledProcessError, IndexError, KeyError) as exc:
+        raise ValueError(
+            "No readable video track. Try an unprotected H.264 MP4."
+        ) from exc
 
 
 def import_video(raw, filename):
-    if raw[4:8] != b"ftyp":
-        raise ValueError("Choose an MP4 file.")
     digest = hashlib.sha256(raw).hexdigest()
     with import_lock:
         match = find_upload(digest)
@@ -81,24 +194,34 @@ def import_video(raw, filename):
         key = "clip" + uuid.uuid4().hex
         path = SAMPLES / f"{key}.mp4"
         name = unique_name(display_name(filename))
-        path.write_bytes(raw)
         try:
+            prepare_video(raw, path)
             meta = info(path)
             if meta["count"] > 600 or meta["width"] * meta["height"] > 3840 * 2160:
                 raise ValueError("Choose a clip with up to 600 frames at 4K or below.")
             frame_at(path, 0)
             frame_at(path, meta["count"] - 1)
-            save_label(path, name)
+            with path.open("rb") as video:
+                stored = hashlib.file_digest(video, "sha256").hexdigest()
+            match = find_upload(stored)
+            if match:
+                path.unlink()
+                return match
+            save_label(path, name, digest)
         except Exception:
             path.unlink(missing_ok=True)
             raise
-        catalog[key] = dict(source=key, name=name, digest=digest, **meta)
+        catalog[key] = dict(
+            source=key, name=name, digest=stored, original_digest=digest, **meta
+        )
         return catalog[key]
 
 
 def public_source(item):
     return {
-        key: value for key, value in item.items() if key not in {"digest", "duplicates"}
+        key: value
+        for key, value in item.items()
+        if key not in {"digest", "original_digest", "duplicates"}
     }
 
 
@@ -109,10 +232,10 @@ def uploaded(key):
     return item
 
 
-def save_label(path, name):
+def save_label(path, name, original_digest):
     # Replace atomically so a restart never reads partially written JSON.
     with tempfile.NamedTemporaryFile(dir=SAMPLES, mode="w", delete=False) as temp:
-        json.dump({"name": name}, temp)
+        json.dump({"name": name, "original_digest": original_digest}, temp)
     try:
         Path(temp.name).replace(path.with_suffix(".json"))
     finally:
@@ -129,7 +252,7 @@ def rename_upload(key, name):
             or not name.isprintable()
         ):
             raise ValueError("Choose a name without slashes or control characters.")
-        name = re.sub(r"(?i)\.mp4$", "", " ".join(name.split())).strip()
+        name = VIDEO_SUFFIX.sub("", " ".join(name.split())).strip()
         if not name or name in {".", ".."} or len(name) > 85:
             raise ValueError("Enter a video name between 1 and 85 characters.")
         if name.casefold() == "webcam" or any(
@@ -137,7 +260,7 @@ def rename_upload(key, name):
             for k, v in catalog.items()
         ):
             raise ValueError("That name is in use. Choose a different one.")
-        save_label(source(key), name)
+        save_label(source(key), name, item["original_digest"])
         item["name"] = name
         return public_source(item)
 
@@ -227,12 +350,18 @@ def load_catalog():
         try:
             details = json.loads(path.with_suffix(".json").read_text())
             name = display_name(details["name"])
+            original_digest = details.get("original_digest", digest)
         except OSError, ValueError, KeyError, TypeError, AttributeError:
+            original_digest = digest
             name = time.strftime(
                 "Video · %d %b %H:%M", time.localtime(path.stat().st_mtime)
             )
         catalog[path.stem] = dict(
-            source=path.stem, name=unique_name(name), digest=digest, **meta
+            source=path.stem,
+            name=unique_name(name),
+            digest=digest,
+            original_digest=original_digest,
+            **meta,
         )
 
 

@@ -6,6 +6,7 @@
   },
   "type": "module",
   "dependencies": {
+    "@ffmpeg/core": "0.13.0",
     "@mediapipe/tasks-vision": "1.5.0",
     "esbuild": "0.28.2",
     "fflate": "0.8.4",

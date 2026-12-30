@@ -1527,26 +1527,105 @@ $("pickerImport").onclick = () => {
   $("file").click();
 };
 
-$("upload").onclick = () => $("file").click();
-$("file").onchange = async (e) => {
-  const f = e.target.files[0];
-  if (!f) return;
-  stop();
-  try {
-    if (f.size > 80 * 1024 ** 2) throw Error("Choose an MP4 up to 80 MB.");
-    $("upload").disabled = true;
-    $("status").textContent = "Checking MP4…";
-    const s = await api("/upload", f);
-    state.sources[s.source] = s;
-    if (page !== "runs") await changeSource(s.source);
-  } catch (e) {
-    $("status").textContent = "Upload failed";
-    fail(e);
-  } finally {
-    $("upload").disabled = false;
-    e.target.value = "";
-  }
+const importDialog = $("importProgress");
+let conversion;
+function reportImport(text) {
+  $("importStatus").textContent = text;
+  $("cancelImport").hidden =
+    !conversion || text === "Checking converted video…";
+}
+$("cancelImport").onclick = () => conversion?.abort();
+importDialog.oncancel = (e) => {
+  e.preventDefault();
+  if (!$("cancelImport").hidden) conversion?.abort();
 };
+async function importFiles(files) {
+  if (importDialog.open) return;
+  if ($("sourcePicker").open) $("sourcePicker").close();
+  const file = files[0];
+  if (!state)
+    return notice("The studio is still loading. Try again in a moment.");
+  if (files.length !== 1) return notice("Import one video at a time.");
+  if (!file.size || file.size > 80 * 1024 ** 2)
+    return notice("Choose a nonempty video up to 80 MB.");
+  if (document.body.classList.contains("testing"))
+    return notice("Wait for the experiment to finish before importing.");
+  if (recorder?.state === "recording")
+    return notice("Finish recording before importing a video.");
+  notice();
+  stop();
+  movie.pause();
+  $("upload").disabled = true;
+  $("importName").textContent = file.name;
+  reportImport("Checking video…");
+  importDialog.showModal();
+  try {
+    conversion = host ? new AbortController() : null;
+    const s = host
+      ? await host.api("/upload", file, reportImport, conversion.signal)
+      : await api("/upload", file);
+    state.sources[s.source] = s;
+    importDialog.close();
+    if (page === "runs") {
+      $("source").value = s.source;
+      await navigate("live");
+    } else await changeSource(s.source);
+  } catch (e) {
+    importDialog.close();
+    if (e.name !== "AbortError") fail(e);
+  } finally {
+    conversion = null;
+    $("upload").disabled = false;
+  }
+}
+$("upload").onclick = () => $("file").click();
+$("file").onchange = (event) => {
+  const files = Array.from(event.target.files);
+  event.target.value = "";
+  if (files.length) importFiles(files);
+};
+const dropHint = $("dropHint");
+function fileDrag(e) {
+  return Array.from(e.dataTransfer?.types || []).includes("Files");
+}
+function canDrop() {
+  return (
+    !document.querySelector("dialog[open]:not(#sourcePicker)") &&
+    !$("upload").disabled &&
+    !document.body.classList.contains("expandedView")
+  );
+}
+let dragDepth = 0;
+function clearDrop() {
+  dragDepth = 0;
+  dropHint.hidden = true;
+}
+window.addEventListener("dragenter", (e) => {
+  if (!fileDrag(e)) return;
+  e.preventDefault();
+  dragDepth++;
+  if (!canDrop()) return;
+  const surface = $("sourcePicker").open ? $("sourcePicker") : document.body;
+  if (dropHint.parentNode !== surface) surface.append(dropHint);
+  dropHint.hidden = false;
+});
+window.addEventListener("dragover", (e) => {
+  if (!fileDrag(e)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = canDrop() ? "copy" : "none";
+});
+window.addEventListener("dragleave", () => {
+  if (--dragDepth <= 0) clearDrop();
+});
+window.addEventListener("drop", (e) => {
+  clearDrop();
+  if (!fileDrag(e) && !e.dataTransfer?.files.length) return;
+  e.preventDefault();
+  if (canDrop()) importFiles(Array.from(e.dataTransfer.files));
+});
+window.addEventListener("dragend", clearDrop);
+window.addEventListener("blur", clearDrop);
+$("sourcePicker").addEventListener("close", clearDrop);
 $("start").onclick = () => {
   stop();
   start = frame + 1;
@@ -1774,7 +1853,7 @@ window.onpagehide = stop;
   state = await api("/state");
   setupProcessors();
   $("source").value = Object.keys(state.sources)[0] ?? "camera";
-  $("source").disabled = false;
+  $("upload").disabled = $("source").disabled = false;
   await navigate("live");
   drive();
   if (state.job.status === "running") await monitor();

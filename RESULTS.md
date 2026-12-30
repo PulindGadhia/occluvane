@@ -117,3 +117,9 @@ These measurements cover simulated screen sizes. Physical touch gestures, camera
 ### Tracking and exports
 
 The source suite passed 28 Python tests and 15 JavaScript tests, including four browser-specific tests for tensor decoding, ID association and mask scoring. The static build on the Mac recognized cars and trucks on Motorway and rendered three skeletons in the first Courtyard frame. An MP4 import of that clip also rendered three skeletons. Both the Motorway and Courtyard browser trials completed. The Motorway ZIP passed an integrity check and contained three MP4s, a CSV, settings, tracks and an HTML report. All eight track sequences contained 180 frames. These checks exercise browser functionality. The ByteTrack and Ultralytics measurements above belong to the Python edition.
+
+### Video import checks
+
+The Mac test run passed 39 Python and 15 JavaScript tests. The local browser integration page imported 12-frame, 480 × 270 Motorway excerpts in MP4, MOV, M4V (MPEG-4 Part 2), WebM, AVI, MPG, MKV, WMV, TS, FLV and 3GP. Each showed detections and decoded the final frame. WebM also exercised playback and repeat import. Invalid data and a multi-file drop produced warnings. The tests simulated browser drop and file selection events with real media.
+
+An additional HEVC MOV was read by the Python importer and separately converted to a 12-frame H.264 MP4 by the WebAssembly converter in Node.js. The separate native file chooser check for HEVC timed out. Codec, memory and device differences can still affect compatibility.

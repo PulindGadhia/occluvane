@@ -530,3 +530,90 @@ def test_joint_rounding_cannot_leave_frame():
     points = decode(xs, ys, 1.0, np.array([-0.02, 0]), (200, 100, 3), [0, 0, 100, 200])
     assert points[15] == [50, 100]
     assert points[16] is None
+
+
+@pytest.mark.parametrize(
+    "ext,codec",
+    [
+        ("mov", "libx264"),
+        ("m4v", "mpeg4"),
+        ("webm", "libvpx-vp9"),
+        ("avi", "mpeg4"),
+        ("mpg", "mpeg2video"),
+        ("mkv", "libx264"),
+        ("wmv", "wmv2"),
+        ("ts", "mpeg2video"),
+        ("flv", "flv"),
+        ("3gp", "mpeg4"),
+    ],
+)
+def test_import_formats_restart(tmp_path, monkeypatch, ext, codec):
+    import subprocess
+
+    monkeypatch.setattr(app, "SAMPLES", tmp_path)
+    monkeypatch.setattr(app, "catalog", {})
+    monkeypatch.setattr(app, "job", {})
+    monkeypatch.setattr(app, "live", {})
+    video = tmp_path / ("Road." + ext)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(ROOT / "samples/highway.mp4"),
+            "-an",
+            "-vf",
+            "scale=480:270",
+            "-frames:v",
+            "12",
+            "-c:v",
+            codec,
+            str(video),
+        ],
+        check=True,
+    )
+    raw = video.read_bytes()
+    item = app.import_video(raw, "Road." + ("MPEG-4" if ext == "m4v" else ext.upper()))
+    key = item["source"]
+    assert item["name"] == "Road" and item["count"] == 12
+    assert item["fps"] == pytest.approx(15, abs=0.1)
+    assert frame_at(app.source(key), 11).shape == (270, 480, 3)
+    assert "original_digest" not in app.public_source(item)
+    app.rename_upload(key, "Traffic." + ext)
+    app.load_catalog()
+    assert app.import_video(raw, "Again." + ext)["source"] == key
+    assert app.catalog[key]["name"] == "Traffic"
+    app.delete_upload(key)
+    app.load_catalog()
+    assert not app.catalog and video.read_bytes() == raw
+
+
+def test_unusable_imports_not_saved(tmp_path, monkeypatch):
+    import subprocess
+
+    monkeypatch.setattr(app, "SAMPLES", tmp_path)
+    monkeypatch.setattr(app, "catalog", {})
+    for bad in (b"", b"broken", b"\x00\x00\x00\x20ftypisom", b"#EXTM3U\n"):
+        with pytest.raises(ValueError):
+            app.import_video(bad, "Wrong.mp4")
+    for data in (
+        ["-f", "lavfi", "-i", "sine=duration=0.1", "-c:a", "aac"],
+        [
+            "-f",
+            "lavfi",
+            "-i",
+            "color=size=32x32:rate=30",
+            "-frames:v",
+            "601",
+            "-c:v",
+            "libx264",
+        ],
+    ):
+        original = tmp_path / "unusable.mp4"
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", *data, str(original)], check=True
+        )
+        with pytest.raises(ValueError):
+            app.import_video(original.read_bytes(), "unusable.MOV")
+    assert not app.catalog and not list(tmp_path.glob("clip*"))
