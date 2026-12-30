@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Occluvane · Traffic tracking</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body data-view="live">
+    <header>
+      <div class="bar">
+        <div class="brand"><img src="/mark.svg" alt="" />Occluvane</div>
+        <nav aria-label="Workspace">
+          <span id="slider"></span
+          ><button data-page="live">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5M9 8l7 4-7 4z" /></svg
+            >Live studio</button
+          ><button data-page="lab">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M9 3h6m-5 0v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"
+              /></svg
+            >Occlusion lab</button
+          ><button data-page="runs">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m1-3 6 4-6 4z" /></svg
+            >Replays
+          </button>
+        </nav>
+        <div class="tools">
+          <button id="guide" aria-label="How it works" title="How it works">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 16v-4m0-4v.4" />
+            </svg></button
+          ><button
+            id="tune"
+            title="Tracking settings"
+            aria-label="Tracking settings"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="hero">
+        <div>
+          <h1 id="title">Live studio</h1>
+          <p id="purpose">Track objects in a video or your webcam feed.</p>
+        </div>
+        <button id="drive" title="Animate the car" aria-label="Animate the car">
+          <svg
+            viewBox="0 0 600 172"
+            preserveAspectRatio="xMaxYMid meet"
+            fill="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="paint" x1=".48" y1="0" x2=".48" y2="1">
+                <stop stop-color="#8dc8ff" />
+                <stop offset=".15" stop-color="#397aff" />
+                <stop offset=".46" stop-color="#2251fa" />
+                <stop offset=".53" stop-color="#497fff" />
+                <stop offset=".77" stop-color="#173cdc" />
+                <stop offset="1" stop-color="#071568" />
+              </linearGradient>
+              <linearGradient id="window" x2=".2" y2="1">
+                <stop stop-color="#0b1837" />
+                <stop offset=".65" stop-color="#263d67" />
+                <stop offset="1" stop-color="#0b1532" />
+              </linearGradient>
+              <linearGradient id="shine">
+                <stop stop-color="#b1e1ff" stop-opacity="0" />
+                <stop offset=".54" stop-color="#e4f7ff" />
+                <stop offset="1" stop-color="#95bdff" stop-opacity=".12" />
+              </linearGradient>
+              <pattern
+                id="dashes"
+                width="60"
+                height="6"
+                patternUnits="userSpaceOnUse"
+              >
+                <path d="M0 3H41" stroke="#a3b6d9" stroke-width="3" />
+              </pattern>
+              <pattern
+                id="checks"
+                width="18"
+                height="18"
+                patternUnits="userSpaceOnUse"
+                patternTransform="skewX(-21)"
+              >
+                <path d="M0 0H9V9H0ZM9 9h9v9H9Z" fill="#bccff7" />
+              </pattern>
+              <pattern
+                id="blocks"
+                width="65"
+                height="20"
+                patternUnits="userSpaceOnUse"
+                patternTransform="skewX(-33)"
+              >
+                <path d="M0 0h32v20H0z" fill="#ff6d35" />
+              </pattern>
+              <g id="tire">
+                <circle r="26" fill="#101932" />
+                <circle r="21.5" stroke="#283452" stroke-width="2" />
+                <circle
+                  r="17"
+                  fill="#111f3a"
+                  stroke="#adc3e5"
+                  stroke-width="2.5"
+                />
+                <path d="M9 -10Q17 0 9 11" stroke="#fe6330" stroke-width="5" />
+                <g class="spokes" stroke="#dae8fa" stroke-width="3">
+                  <path id="arm" d="M0 0L-3 -12L-6 -16" />
+                  <use href="#arm" transform="rotate(45)" />
+                  <use href="#arm" transform="rotate(90)" />
+                  <use href="#arm" transform="rotate(135)" />
+                  <use href="#arm" transform="rotate(180)" />
+                  <use href="#arm" transform="rotate(225)" />
+                  <use href="#arm" transform="rotate(270)" />
+                  <use href="#arm" transform="rotate(315)" />
+                </g>
+                <circle r="5" fill="#7284a9" />
+                <circle r="3" fill="#15203d" />
+              </g>
+              <g id="cone">
+                <path d="M0 0h-27l3-4h21z" fill="#23304a" />
+                <path d="M-23-4l8-30h3l8 30Z" fill="#ff7037" />
+                <path d="M-19-19h11l-1-5h-9zM-21-9h15l-1-5h-13z" fill="#fff" />
+              </g>
+            </defs>
+            <path
+              d="M104 137V91h15V64h6V49h2v15h7v29h16V61h22V44h9V25h3v19h9v17h6v23h8V54h17v33h20V33h15V20h11v13h10v45h26V55h15V37h19v36h22V58h29v25h15V42h10V17h4v25h12v35h19V54h21v39h13V74h27V52h21v85Z"
+              fill="#dee8f9"
+            />
+            <path
+              d="M43 123h450M86 106h456"
+              stroke="#adc4e6"
+              stroke-width="2"
+            />
+            <path
+              d="M115 105v31m50-31v31m300-31v31m47-31v31"
+              stroke="#adc4e6"
+              stroke-width="4"
+            />
+            <path d="M72 137h508" stroke="#9cafce" stroke-width="2" />
+            <path d="M452 17h66v36h-66z" fill="url(#checks)" opacity=".72" />
+            <g class="asphalt">
+              <rect
+                x="-65"
+                y="146"
+                width="750"
+                height="6"
+                fill="url(#dashes)"
+              />
+            </g>
+            <path d="M551 137V39" stroke="#556685" stroke-width="5" />
+            <rect x="536" y="19" width="30" height="66" rx="9" fill="#142039" />
+            <g stroke="#364661" stroke-width="2">
+              <circle cx="551" cy="34" r="7" class="lamp red" />
+              <circle cx="551" cy="52" r="7" class="lamp amber" />
+              <circle cx="551" cy="70" r="7" class="lamp green" />
+            </g>
+            <g class="speedlines" stroke-linecap="round">
+              <path
+                d="M58 86H214M100 115H212M147 65H253"
+                stroke="#648cf9"
+                stroke-width="3"
+              />
+              <path
+                d="M76 74h65m-104 23h121m-26 30h46"
+                stroke="#a7bff7"
+                stroke-width="2"
+              />
+            </g>
+            <use href="#cone" x="154" y="139" />
+            <use
+              href="#cone"
+              x="124"
+              y="139"
+              transform="translate(18 20) scale(.86)"
+            />
+            <g class="coupe">
+              <ellipse
+                cx="345"
+                cy="137"
+                rx="169"
+                ry="6"
+                fill="#6173a5"
+                opacity=".24"
+              />
+              <path d="M194 99l12-11h264l29 23-3 12-20 3H207Z" fill="#0c1732" />
+              <g class="chassis">
+                <path
+                  d="M210 81l-19-13h-8l-2-6h43l2 5-16 1 18 12"
+                  fill="#101b37"
+                />
+                <path
+                  d="M194 106l-4-15 6-13 40-7 49-25q11-5 34-5l36 1q17 0 34 11l37 23q41 4 64 13l12 12 2 14-6 8-30 1c4-26-7-43-30-43s-33 20-28 44H278c6-28-10-44-29-44-22 0-35 16-31 42l-26-8Z"
+                  fill="url(#paint)"
+                  stroke="#1536ac"
+                  stroke-width="2"
+                />
+                <path
+                  d="M238 73l50-24q10-4 30-4h32q17 0 32 9l34 22-161 1Z"
+                  fill="url(#window)"
+                  stroke="#89b3ff"
+                  stroke-width="2"
+                />
+                <path
+                  d="M252 72l43-20 11-2-23 24zm44 1 23-25h25l-23 25z"
+                  fill="#5e7fa9"
+                  opacity=".45"
+                />
+                <path
+                  d="M302 46l-11 30m74-29 30 29"
+                  stroke="#091735"
+                  stroke-width="5"
+                />
+                <path
+                  d="M262 75l137 1M202 81q36-10 56-4"
+                  stroke="#8cbaff"
+                  stroke-width="2"
+                />
+                <path
+                  d="M277 80q74 8 148-2M448 79l40 10"
+                  stroke="url(#shine)"
+                  stroke-width="3"
+                />
+                <path
+                  d="M281 114l119-18-12 18-104 5Z"
+                  fill="#09228e"
+                  opacity=".84"
+                />
+                <path
+                  d="M283 118l102-6 18-10"
+                  stroke="#699bff"
+                  stroke-width="2"
+                />
+                <path d="M296 77q-10 19-1 39h84l11-33-6-7" stroke="#1136aa" />
+                <path
+                  d="M273 87l14 2-8 13-3-8zM306 83h13v3h-14Zm79-8-6-5 3-5h12l4 6-6 4Z"
+                  fill="#142344"
+                />
+                <path
+                  d="M277 123h133v5H276zm193-3 34-5 5 7-40 4Z"
+                  fill="#081331"
+                />
+                <path d="M190 86l33-1-10 8-21 1z" fill="#571335" />
+                <path d="M192 88h23l-4 3h-19" fill="#ff4e37" />
+                <path
+                  d="M470 88l21 3 10 10-20-3z"
+                  fill="#d8f7ff"
+                  stroke="#132666"
+                  stroke-width="2"
+                />
+                <path
+                  d="M481 105h19v8l-16 2Zm-288-3 20 4v7l-17-3z"
+                  fill="#101b36"
+                />
+                <path
+                  d="M215 108q3-32 33-32t34 32m122 1q6-32 34-32 30 0 34 31"
+                  stroke="#6fa5ff"
+                  stroke-width="2"
+                />
+                <g fill="#e9f3ff" transform="translate(329 85) skewX(-25)">
+                  <rect width="5" height="17" />
+                  <rect x="8" width="5" height="17" />
+                  <rect x="16" width="5" height="17" />
+                </g>
+                <path
+                  class="beam"
+                  d="M490 95l94-12v42l-91-27Z"
+                  fill="#ffdf65"
+                />
+              </g>
+              <use href="#tire" x="248" y="111" />
+              <use href="#tire" x="438" y="111" />
+            </g>
+            <g class="barricade">
+              <path
+                d="M307 144v-49m95 0v49"
+                stroke="#1b2842"
+                stroke-width="6"
+              />
+              <rect
+                x="290"
+                y="89"
+                width="130"
+                height="22"
+                rx="4"
+                fill="white"
+              />
+              <rect
+                x="290"
+                y="89"
+                width="130"
+                height="22"
+                rx="4"
+                fill="url(#blocks)"
+              />
+              <path d="M296 144h22m73 0h22" stroke="#1b2842" stroke-width="5" />
+            </g>
+            <use href="#cone" x="535" y="143" />
+          </svg>
+        </button>
+      </div>
+      <div id="notice" role="alert" hidden></div>
+      <div class="layout">
+        <div class="stage">
+          <section class="viewer">
+            <div class="strip">
+              <div id="sources">
+                <button
+                  id="source"
+                  aria-haspopup="dialog"
+                  aria-controls="sourcePicker"
+                  aria-label="Video source"
+                  disabled
+                >
+                  <span id="sourceLabel">Choose video</span>
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+                <button id="upload" title="Import MP4" aria-label="Import MP4">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5" /></svg
+                  >Import MP4</button
+                ><input hidden type="file" accept="video/mp4,.mp4" id="file" />
+              </div>
+              <select id="history" aria-label="Experiment" hidden></select>
+              <span class="badge"><i></i><span id="status">Preview</span></span>
+            </div>
+            <div class="screen">
+              <canvas
+                width="1280"
+                height="720"
+                id="canvas"
+                aria-label="Tracking video"
+              ></canvas
+              ><video id="movie" controls playsinline hidden></video>
+              <div class="scan"></div>
+            </div>
+            <div class="controls" id="transport">
+              <button class="primary" id="play">▶ Start tracking</button>
+              <button
+                id="prev"
+                title="Previous frame"
+                aria-label="Previous frame"
+              >
+                ‹
+              </button>
+              <input
+                type="range"
+                min="0"
+                value="0"
+                id="seek"
+                aria-label="Frame"
+              />
+              <button id="next" title="Next frame" aria-label="Next frame">
+                ›
+              </button>
+              <span id="time">F 000</span
+              ><button id="full" title="Full screen" aria-label="Full screen">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5" />
+                </svg>
+              </button>
+            </div>
+            <div class="sub">
+              <span id="spec"></span
+              ><span id="performance"><b id="speed">—</b> FPS</span>
+              <button id="record" disabled>● Record overlay</button>
+            </div>
+            <div id="poseBar" hidden>
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="12" cy="4" r="2.2" />
+                <path d="M2 7l5 2 5-1 5 1 5-2M12 8v6M5 22l3-6 4-2 4 2 3 6" />
+              </svg>
+              <span id="poseState"></span>
+              <button
+                id="motionExport"
+                hidden
+                title="Save tracked joint coordinates from analyzed video frames"
+              >
+                Save motion
+              </button>
+            </div>
+          </section>
+          <div id="recording" class="group" hidden>
+            <h2>Last recording</h2>
+            <video id="review" controls playsinline></video>
+            <a id="saveRecording" download>Download recording</a>
+            <a id="recordedMotion" hidden download>Download recorded motion</a>
+            <p>
+              Available until you make a new recording or reload the studio.
+            </p>
+          </div>
+        </div>
+        <aside>
+          <section id="live">
+            <div class="photoTabs">
+              <button id="nowTab" aria-pressed="true">
+                On screen <b id="count">—</b>
+              </button>
+              <button id="seenTab" aria-pressed="false">
+                Seen IDs <b id="seenCount">0</b>
+              </button>
+            </div>
+            <div id="nowPanel">
+              <div id="totalNow" class="summary"></div>
+              <div id="objects"></div>
+              <p id="empty">Start tracking to see objects.</p>
+              <div class="hint" id="focusHint"></div>
+            </div>
+            <div id="seenPanel" hidden>
+              <div id="totalSeen" class="summary"></div>
+              <div id="gallery"></div>
+              <p class="hint" id="seenHint"></p>
+            </div>
+            <button id="toLab" class="forward">
+              Test an obstruction<svg
+                class="icon"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="M4 12h15m-6-6 6 6-6 6" />
+              </svg>
+            </button>
+          </section>
+          <section id="lab" hidden>
+            <h2>Set up the test</h2>
+            <div class="step">
+              <h3><b>1</b>Mark the same object</h3>
+              <p>
+                Pick the last clear frame. Click each checkpoint and mark the
+                object's center.
+              </p>
+              <div class="flex">
+                <button id="start">Set start here</button
+                ><button id="mark">+ Add point</button>
+              </div>
+              <div id="points" class="flex"></div>
+            </div>
+            <div class="step">
+              <h3><b>2</b>Hide it briefly</h3>
+              <p>
+                Drag a rectangle over its path. Press Esc to cancel a draft.
+              </p>
+              <div class="flex">
+                <button id="draw">Draw mask</button
+                ><label
+                  ><input type="checkbox" id="preview" checked />Preview</label
+                >
+              </div>
+              <div class="flex" id="durations">
+                <label
+                  ><input type="checkbox" value="250" checked />250 ms</label
+                ><label
+                  ><input type="checkbox" value="500" checked />500 ms</label
+                ><label
+                  ><input type="checkbox" value="1000" checked />1 s</label
+                >
+              </div>
+              <p id="detail"></p>
+            </div>
+            <button class="primary wide" id="run">Run both trackers →</button>
+          </section>
+          <section id="runs" hidden>
+            <h2>Did the ID survive?</h2>
+            <p id="meta"></p>
+            <div id="scores"></div>
+            <p id="resultNote"></p>
+            <details>
+              <summary>Read the comparison</summary>
+              <p>
+                Left is the original. Right is the masked video. Each row
+                compares a tracker with its own starting ID. Recovery requires
+                three consecutive matches. Use ← and → to step through frames.
+              </p>
+            </details>
+            <div id="links"></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <dialog id="sourcePicker" aria-labelledby="pickerTitle">
+      <button class="close" aria-label="Close video picker">×</button>
+      <h2 id="pickerTitle">Choose video</h2>
+      <p id="pickerHint"></p>
+      <div id="libraryStatus" role="status"></div>
+      <div id="primaryVideos" class="videoChoices"></div>
+      <div id="myVideos">
+        <h3>My videos</h3>
+        <div id="uploadedVideos" class="videoChoices"></div>
+      </div>
+      <details id="pedestrianTests">
+        <summary>Pedestrian tests</summary>
+        <div id="testVideos" class="videoChoices"></div>
+      </details>
+      <button id="pickerImport" class="primary wide">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5" /></svg
+        >Import MP4
+      </button>
+    </dialog>
+    <dialog
+      id="manageVideo"
+      aria-labelledby="manageTitle"
+      aria-describedby="manageNote"
+    >
+      <form id="manageForm">
+        <h2 id="manageTitle"></h2>
+        <p id="manageNote"></p>
+        <label id="nameField"
+          >Video name<input
+            id="videoName"
+            name="videoName"
+            type="text"
+            autocomplete="off"
+            maxlength="85"
+            required
+        /></label>
+        <p role="alert" id="manageError"></p>
+        <div class="manageButtons">
+          <button id="cancelVideo" type="button">Cancel</button
+          ><button id="confirmVideo" class="primary" type="submit">
+            Save name
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="photo" aria-labelledby="photoTitle">
+      <button class="close" aria-label="Close photo">×</button>
+      <h2 id="photoTitle"></h2>
+      <p id="photoInfo"></p>
+      <div class="photoStage">
+        <img id="actual" alt="" /><span id="photoState" role="status"></span>
+      </div>
+      <p id="photoSource"></p>
+      <a id="savePhoto" class="primary wide" download>Download photo</a>
+    </dialog>
+    <dialog id="options">
+      <button class="close" aria-label="Close settings">×</button>
+      <h2>Tracking settings</h2>
+      <div id="models">
+        <label
+          >Detector<select id="model">
+            <option value="n">YOLO26n · Nano</option>
+            <option selected value="s">YOLO26s · Small</option>
+          </select></label
+        >
+        <label id="resolution"
+          >Detection size<select id="size">
+            <option value="512" selected>512 · Standard</option>
+            <option value="768">768 · More detail</option>
+          </select></label
+        >
+        <label id="engineLabel"
+          >Tracker<select id="tracker">
+            <option value="Ultra">Ultralytics Tracker</option>
+            <option selected value="Byte">ByteTrack</option>
+          </select></label
+        >
+        <label
+          >Processor<select id="device" aria-describedby="deviceHint">
+            <option value="auto">Auto (recommended)</option>
+          </select></label
+        >
+      </div>
+      <div id="deviceHint">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="5" width="14" height="14" rx="3" />
+          <rect x="9" y="9" width="6" height="6" rx="1" />
+          <path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3" />
+        </svg>
+        <div>
+          <strong id="processorName" role="status"></strong
+          ><span>Detection runs on the computer hosting Occluvane.</span>
+        </div>
+      </div>
+      <p>
+        Changing detection settings restarts the preview. Higher detail may help
+        with small objects and can slow playback.
+      </p>
+      <div id="trackTools">
+        <label
+          ><input type="checkbox" id="pose" checked />Body &amp; hand
+          tracking</label
+        >
+        <label><input type="checkbox" id="trails" checked />Motion trails</label
+        ><label
+          ><input type="checkbox" id="confidence" checked />Confidence on
+          video</label
+        >
+      </div>
+      <label
+        ><input type="checkbox" id="motion" checked />Interface
+        animations</label
+      >
+      <button id="done" class="primary wide">Done</button>
+    </dialog>
+    <dialog id="help">
+      <button class="close" aria-label="Close guide">×</button>
+      <h2>How it works</h2>
+      <h3>Live studio</h3>
+      <p>
+        Choose a clip or webcam, then start tracking. Click a photo to see the
+        actual crop and its frame prediction. Click the label to follow that ID.
+        Checking means the tracker needs more evidence for the class. Record
+        saves the video with its labels.
+      </p>
+      <h3>Body &amp; hand tracking</h3>
+      <p>
+        Choose Webcam or a video and start tracking. Keep your shoulders and
+        wrists in view. Raise a hand above your shoulder or wave from side to
+        side. Cyan follows the person’s left side and amber follows their right.
+        Step back to show your legs. Small or hidden joints may disappear.
+      </p>
+      <p>
+        Use Record overlay to capture the skeleton, then download the video or
+        its motion data under Last recording. For video files, Save motion
+        downloads joint positions and gesture labels for analyzed frames. The
+        detector uses the selected processor. Pose estimation runs on the server
+        CPU.
+      </p>
+      <h3>Occlusion lab</h3>
+      <p>
+        Hide one object in a copy of a clip. Compare two trackers to see if the
+        original ID comes back. Try Motorway with the preset points and mask.
+      </p>
+      <h3>Replays</h3>
+      <p>
+        Check each result against the original video. Jump to an ID change and
+        export the video, scores or full ZIP.
+      </p>
+      <details>
+        <summary>Supported videos and detection limits</summary>
+        <p>
+          YOLO26 recognizes 80 everyday categories, including people, cars,
+          trucks, buses, bicycles, motorcycles and traffic lights. It does not
+          identify individual people or read plates.
+        </p>
+        <p>
+          Use a well-lit, constant-frame-rate MP4 up to 80 MB and 600 frames, at
+          4K or below. At 30 FPS that’s 20 seconds. Use a locally saved clip or
+          select Webcam and start tracking.
+        </p>
+        <p>
+          Small, blurred or hidden objects may be missed. IDs can change after
+          an obstruction. Try Small for detail or Nano for speed. Confidence is
+          the detector’s estimate for one box.
+        </p>
+        <p>
+          On screen counts all detections in this frame. A question mark means
+          the tracker has not assigned an ID yet. Seen IDs keeps one photo per
+          tracked ID during file playback. An ID change can count the same
+          object twice. Starting a new run clears this gallery. Motion trails
+          show the last 18 tracked positions. Imported files stay on this Mac.
+        </p>
+      </details>
+    </dialog>
+    <video hidden muted playsinline id="camera"></video>
+    <script src="/photos.js"></script>
+    <script src="/pose.js"></script>
+    <script src="/studio.js"></script>
+  </body>
+</html>

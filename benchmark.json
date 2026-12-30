@@ -1,0 +1,58 @@
+[
+  {
+    "device": "mps",
+    "model": "n",
+    "tracker": "Ultra",
+    "display_fps": 31.33,
+    "dev_frames_without_person": 1
+  },
+  {
+    "device": "mps",
+    "model": "n",
+    "tracker": "Byte",
+    "display_fps": 32.19,
+    "dev_frames_without_person": 0
+  },
+  {
+    "device": "mps",
+    "model": "s",
+    "tracker": "Ultra",
+    "display_fps": 16.95,
+    "dev_frames_without_person": 0
+  },
+  {
+    "device": "mps",
+    "model": "s",
+    "tracker": "Byte",
+    "display_fps": 25.43,
+    "dev_frames_without_person": 0
+  },
+  {
+    "device": "cpu",
+    "model": "n",
+    "tracker": "Ultra",
+    "display_fps": 34.13,
+    "dev_frames_without_person": 1
+  },
+  {
+    "device": "cpu",
+    "model": "n",
+    "tracker": "Byte",
+    "display_fps": 35.06,
+    "dev_frames_without_person": 0
+  },
+  {
+    "device": "cpu",
+    "model": "s",
+    "tracker": "Ultra",
+    "display_fps": 22.85,
+    "dev_frames_without_person": 0
+  },
+  {
+    "device": "cpu",
+    "model": "s",
+    "tracker": "Byte",
+    "display_fps": 23.35,
+    "dev_frames_without_person": 0
+  }
+]

@@ -1,0 +1,323 @@
+{
+  "config": {
+    "source": "scene40",
+    "name": "Turn",
+    "start": 15,
+    "rect": [
+      0.3580729166666667,
+      0.3125,
+      0.453125,
+      0.5381944444444444
+    ],
+    "anchors": {
+      "14": [
+        0.4036458333333333,
+        0.4322916666666667
+      ],
+      "20": [
+        0.4036458333333333,
+        0.4340277777777778
+      ],
+      "25": [
+        0.4010416666666667,
+        0.4340277777777778
+      ],
+      "35": [
+        0.4036458333333333,
+        0.4340277777777778
+      ]
+    },
+    "model": "n",
+    "durations": [
+      250,
+      500,
+      1000
+    ],
+    "device": "mps",
+    "width": 768,
+    "height": 576,
+    "fps": 10.0,
+    "count": 50,
+    "lengths": {
+      "250": 3,
+      "500": 5,
+      "1000": 10
+    },
+    "python": "3.15.3",
+    "imgsz": 512,
+    "conf": 0.1,
+    "sha256": "01c2a50310bc4e6267ad2c33c9f4e8d240416a25a2c012ced2dbf0917c412124",
+    "trackers": {
+      "Ultra": "ultralytics-tracker",
+      "Byte": "bytetrack"
+    },
+    "versions": {
+      "torch": "2.16.0",
+      "numpy": "2.6.0",
+      "ultralytics": "8.4.265",
+      "opencv-python": "5.1.0.95",
+      "lap": "0.5.14"
+    },
+    "weights_sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+  },
+  "results": [
+    {
+      "tracker": "Ultra",
+      "duration": 250,
+      "clean": {
+        "before": 2,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 18,
+        "suspect_frames": [],
+        "observations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      "masked": {
+        "before": 2,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 18,
+        "suspect_frames": [],
+        "observations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      "divergence": null
+    },
+    {
+      "tracker": "Byte",
+      "duration": 250,
+      "clean": {
+        "before": 2,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 18,
+        "suspect_frames": [],
+        "observations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      "masked": {
+        "before": 2,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 18,
+        "suspect_frames": [],
+        "observations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      "divergence": null
+    },
+    {
+      "tracker": "Ultra",
+      "duration": 500,
+      "clean": {
+        "before": 2,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 20,
+        "suspect_frames": [],
+        "observations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      "masked": {
+        "before": 2,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 20,
+        "suspect_frames": [],
+        "observations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      "divergence": null
+    },
+    {
+      "tracker": "Byte",
+      "duration": 500,
+      "clean": {
+        "before": 2,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 20,
+        "suspect_frames": [],
+        "observations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      "masked": {
+        "before": 2,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 20,
+        "suspect_frames": [],
+        "observations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      "divergence": null
+    },
+    {
+      "tracker": "Ultra",
+      "duration": 1000,
+      "clean": {
+        "before": 2,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 25,
+        "suspect_frames": [],
+        "observations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      "masked": {
+        "before": 2,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 25,
+        "suspect_frames": [],
+        "observations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      "divergence": null
+    },
+    {
+      "tracker": "Byte",
+      "duration": 1000,
+      "clean": {
+        "before": 2,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 25,
+        "suspect_frames": [],
+        "observations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      "masked": {
+        "before": 2,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 25,
+        "suspect_frames": [],
+        "observations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      "divergence": null
+    }
+  ]
+}

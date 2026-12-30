@@ -1,0 +1,383 @@
+{
+  "config": {
+    "source": "highway",
+    "model": "s",
+    "device": "mps",
+    "start": 15,
+    "rect": [
+      0.598,
+      0.405,
+      0.74,
+      0.604
+    ],
+    "anchors": {
+      "14": [
+        0.7041666666666667,
+        0.5296296296296297
+      ],
+      "23": [
+        0.6625,
+        0.4888888888888889
+      ],
+      "30": [
+        0.6395833333333333,
+        0.46296296296296297
+      ],
+      "45": [
+        0.6,
+        0.42592592592592593
+      ]
+    },
+    "durations": [
+      250,
+      500,
+      1000
+    ],
+    "name": "Motorway",
+    "width": 1280,
+    "height": 720,
+    "fps": 15.0,
+    "count": 180,
+    "lengths": {
+      "250": 4,
+      "500": 8,
+      "1000": 15
+    },
+    "python": "3.15.3",
+    "imgsz": 512,
+    "conf": 0.1,
+    "sha256": "b300acca1ef58349d1e8158a2a72572d86987ba889a2332a7c1736fb49a6228d",
+    "trackers": {
+      "Ultra": "ultralytics-tracker",
+      "Byte": "bytetrack"
+    },
+    "versions": {
+      "torch": "2.16.0",
+      "numpy": "2.6.0",
+      "ultralytics": "8.4.265",
+      "opencv-python": "5.1.0.95",
+      "lap": "0.5.14"
+    },
+    "weights_sha256": "646f8bc3fe0a656803d95c294f7852321748cb29d13466a1af8862e2db384a1b"
+  },
+  "results": [
+    {
+      "tracker": "Ultra",
+      "duration": 250,
+      "clean": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 19,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "masked": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 19,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "divergence": null
+    },
+    {
+      "tracker": "Byte",
+      "duration": 250,
+      "clean": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 19,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "masked": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 19,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "divergence": null
+    },
+    {
+      "tracker": "Ultra",
+      "duration": 500,
+      "clean": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 23,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "masked": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 23,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "divergence": null
+    },
+    {
+      "tracker": "Byte",
+      "duration": 500,
+      "clean": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 23,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "masked": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 23,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "divergence": null
+    },
+    {
+      "tracker": "Ultra",
+      "duration": 1000,
+      "clean": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 30,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "masked": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 30,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "divergence": null
+    },
+    {
+      "tracker": "Byte",
+      "duration": 1000,
+      "clean": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 30,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "masked": {
+        "before": 1,
+        "status": "changed",
+        "ms": null,
+        "frame": null,
+        "suspect_frames": [],
+        "observations": [
+          null,
+          28,
+          28,
+          28,
+          28,
+          28,
+          28,
+          28,
+          28,
+          28,
+          28,
+          28,
+          28,
+          28,
+          28
+        ]
+      },
+      "divergence": 30
+    }
+  ]
+}

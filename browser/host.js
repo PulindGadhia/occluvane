@@ -1,0 +1,301 @@
+import { createFile } from "mp4box";
+import { detect, poses, canvas } from "./inference.js";
+import { Tracker } from "./track.mjs";
+import { study } from "./lab.js";
+const store = new Promise((ok, no) => {
+  const req = indexedDB.open("occluvane-studio", 1);
+  req.onupgradeneeded = () => {
+    for (const k of ["clips", "runs"]) req.result.createObjectStore(k);
+  };
+  req.onsuccess = () => ok(req.result);
+  req.onerror = () => no(req.error);
+});
+async function db(table, op, ...args) {
+  const tx = (await store).transaction(
+    table,
+    op.startsWith("get") ? "readonly" : "readwrite",
+  );
+  return new Promise((ok, no) => {
+    const r = tx.objectStore(table)[op](...args);
+    tx.oncomplete = () => ok(r.result);
+    tx.onabort = () => no(tx.error);
+  });
+}
+const catalog = {},
+  inputs = new Map(),
+  thumbs = {},
+  sessions = new Map();
+let job = {},
+  loaded = false;
+function event(target, name) {
+  return new Promise((ok, no) => {
+    const cleanup = () => {
+      clearTimeout(timer);
+      target.removeEventListener(name, done);
+      target.removeEventListener("error", err);
+    };
+    function done() {
+      cleanup();
+      ok();
+    }
+    function err() {
+      cleanup();
+      no(Error("Cannot decode video. Use a constant-frame-rate H.264 MP4."));
+    }
+    const timer = setTimeout(err, 18000);
+    target.addEventListener(name, done);
+    target.addEventListener("error", err);
+  });
+}
+async function openVideo(src) {
+  const v = document.createElement("video");
+  v.muted = true;
+  v.playsInline = true;
+  v.preload = "auto";
+  const ready = event(v, "loadeddata");
+  v.src = src;
+  await ready;
+  return v;
+}
+async function readFrame(key, i) {
+  const meta = catalog[key];
+  if (!meta) throw Error("Choose an available video.");
+  if (!inputs.has(key)) {
+    const source = key.startsWith("clip")
+      ? URL.createObjectURL((await db("clips", "get", key)).file)
+      : "/samples/" + key + ".mp4";
+    inputs.set(
+      key,
+      openVideo(source).catch((e) => {
+        inputs.delete(key);
+        throw e;
+      }),
+    );
+  }
+  const v = await inputs.get(key);
+  const time = Math.min(v.duration - 0.0001, (i + 0.4) / meta.fps);
+  if (Math.abs(v.currentTime - time) > 0.00001) {
+    const done = event(v, "seeked");
+    v.currentTime = time;
+    await done;
+  }
+  const f = canvas(v.videoWidth, v.videoHeight);
+  f.getContext("2d").drawImage(v, 0, 0);
+  return f;
+}
+let pending = Promise.resolve();
+function frame(...args) {
+  const task = pending.then(() => readFrame(...args));
+  pending = task.catch(() => {});
+  return task;
+}
+async function crop(key, i, rect) {
+  const f = await frame(key, i);
+  const [x, y, w, h] = rect,
+    cut = canvas(w, h);
+  cut.getContext("2d").drawImage(f, x, y, w, h, 0, 0, w, h);
+  return cut.toDataURL("image/png");
+}
+function unique(name, key) {
+  const values = new Set([
+    "webcam",
+    ...Object.values(catalog)
+      .filter((v) => v.source !== key)
+      .map((v) => v.name.toLowerCase()),
+  ]);
+  let n = name;
+  for (let i = 2; values.has(n.toLowerCase()); i++)
+    n = name.slice(0, 76) + " (" + i + ")";
+  return n;
+}
+async function upload(file) {
+  const buffer = await file.arrayBuffer();
+  const hash = await crypto.subtle.digest("SHA-256", buffer);
+  const key =
+    "clip" +
+    Array.from(new Uint8Array(hash), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+  if (catalog[key]) return catalog[key];
+  const parser = createFile();
+  let track;
+  parser.onReady = (info) => (track = info.videoTracks[0]);
+  buffer.fileStart = 0;
+  parser.appendBuffer(buffer);
+  parser.flush();
+  const count = track?.nb_samples;
+  if (!count || count > 600) throw Error("Use an MP4 of 1–600 frames.");
+  const url = URL.createObjectURL(file);
+  try {
+    const v = await openVideo(url),
+      width = v.videoWidth,
+      height = v.videoHeight;
+    if (
+      !Number.isFinite(v.duration) ||
+      v.duration <= 0 ||
+      width * height > 3840 * 2160
+    )
+      throw Error("Choose an MP4 up to 4K.");
+    const name = unique(
+      file.name
+        .replace(/\.mp4$/i, "")
+        .trim()
+        .slice(0, 85) || "Imported video",
+    );
+    const meta = {
+      source: key,
+      name,
+      width,
+      height,
+      count,
+      fps: count / v.duration,
+    };
+    const c = canvas(192, Math.round((192 * height) / width));
+    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    const thumb = c.toDataURL("image/jpeg");
+    await db("clips", "put", { meta, file, thumb }, key);
+    thumbs[key] = thumb;
+    catalog[key] = meta;
+    return meta;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+let sequence = Promise.resolve();
+function infer(f, opts, tracker) {
+  const work = sequence.then(async () => {
+    const rows = tracker.step(await detect(f, opts));
+    if (opts.pose) {
+      try {
+        await poses(f, rows);
+      } catch (err) {
+        const notice = document.getElementById("notice");
+        notice.hidden = false;
+        notice.textContent =
+          "Body tracking unavailable. Check WebGL and your connection, then reload. Object tracking is still active.";
+        console.warn("Pose model unavailable", err.message);
+      }
+    }
+    return rows;
+  });
+  sequence = work.catch(() => {});
+  return work;
+}
+let urls = {};
+async function loadReplay(key) {
+  for (const url of Object.values(urls)) URL.revokeObjectURL(url);
+  urls = {};
+  if (key === "scene0")
+    return fetch("/runs/scene0/experiment.json").then((r) => r.json());
+  const item = await db("runs", "get", key);
+  for (const [k, blob] of Object.entries(item.files))
+    urls[k] = URL.createObjectURL(blob);
+  return item.results;
+}
+async function api(path, p) {
+  if (path === "/state") {
+    if (!loaded) {
+      Object.assign(
+        catalog,
+        await fetch("/catalog.json").then((r) => r.json()),
+      );
+      for (const k of await db("clips", "getAllKeys")) {
+        const { meta, thumb } = await db("clips", "get", k);
+        catalog[k] = meta;
+        thumbs[k] = thumb;
+      }
+      loaded = true;
+    }
+    return {
+      sources: { ...catalog },
+      device: "wasm",
+      devices: ["wasm"],
+      runs: [...(await db("runs", "getAllKeys")).reverse(), "scene0"],
+      job,
+    };
+  }
+  if (path === "/upload") return upload(p);
+  if (path.startsWith("/videos/")) {
+    const key = p.source,
+      entry = await db("clips", "get", key);
+    if (!entry) throw Error("Select an imported video.");
+    if (path.endsWith("delete")) {
+      await db("clips", "delete", key);
+      if (inputs.has(key)) {
+        const v = await inputs.get(key);
+        URL.revokeObjectURL(v.src);
+        inputs.delete(key);
+      }
+      delete catalog[key];
+      delete thumbs[key];
+      return { deleted: key };
+    }
+    const name = p.name
+      .trim()
+      .replace(/\.mp4$/i, "")
+      .trim();
+    if (!name || name.length > 85 || unique(name, key) !== name)
+      throw Error("Choose a unique video name.");
+    entry.meta.name = name;
+    await db("clips", "put", entry, key);
+    return (catalog[key] = entry.meta);
+  }
+  if (path === "/stop") {
+    sessions.delete(p.session);
+    return {};
+  }
+  if (path === "/preview") {
+    const tracker = new Tracker(p.tracker),
+      frames = [];
+    const f = await frame(p.source, 0);
+    frames.push(await infer(f, p, tracker));
+    return { device: "wasm", frames };
+  }
+  if (path === "/next") {
+    if (!sessions.has(p.session))
+      sessions.set(p.session, {
+        i: p.offset || 0,
+        tracker: new Tracker(p.tracker),
+      });
+    const s = sessions.get(p.session);
+    if (!p.image && s.i >= catalog[p.source].count) return { done: true };
+    const f = p.image || (await frame(p.source, s.i));
+    const rows = await infer(f, p, s.tracker);
+    return { canvas: f, rows, index: ++s.i, device: "wasm" };
+  }
+  if (path.startsWith("/runs/")) return loadReplay(path.split("/")[2]);
+  if (path === "/job") return job;
+  if (path === "/run") {
+    if (job.status === "running")
+      throw Error("An experiment is already running.");
+    const key =
+      new Date()
+        .toISOString()
+        .replace(/[-:]/g, "")
+        .replace("T", "-")
+        .slice(0, 15) +
+      "-" +
+      crypto.randomUUID().slice(0, 6);
+    job = { status: "running", key, stage: "Preparing frames" };
+    study(
+      { ...catalog[p.source], ...p, device: "wasm" },
+      frame,
+      (msg) => (job.stage = msg),
+    )
+      .then((result) => db("runs", "put", result, key))
+      .then(() => (job.status = "ready"))
+      .catch((e) => {
+        job.status = "error";
+        job.stage = e.message;
+      });
+    return { ...job };
+  }
+  throw Error("Unknown studio command.");
+}
+window.StudioHost = {
+  api,
+  frame,
+  crop,
+  thumbnail: (k) => thumbs[k] || "/thumbnail/" + k + ".jpg",
+  link: (k, f) => urls[f] || "/runs/" + k + "/" + f,
+};

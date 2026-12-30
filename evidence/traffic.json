@@ -1,0 +1,38 @@
+[
+  {
+    "source": "highway",
+    "size": "n",
+    "tracker": "Ultra",
+    "device": "mps",
+    "frames": 180,
+    "frames_with_vehicle": 154,
+    "most_frames_with_one_id": 122
+  },
+  {
+    "source": "highway",
+    "size": "s",
+    "tracker": "Byte",
+    "device": "mps",
+    "frames": 180,
+    "frames_with_vehicle": 180,
+    "most_frames_with_one_id": 154
+  },
+  {
+    "source": "cars-original",
+    "size": "n",
+    "tracker": "Ultra",
+    "device": "mps",
+    "frames": 377,
+    "frames_with_vehicle": 8,
+    "most_frames_with_one_id": 8
+  },
+  {
+    "source": "cars-original",
+    "size": "s",
+    "tracker": "Byte",
+    "device": "mps",
+    "frames": 377,
+    "frames_with_vehicle": 111,
+    "most_frames_with_one_id": 43
+  }
+]

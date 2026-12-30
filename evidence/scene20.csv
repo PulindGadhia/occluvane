@@ -1,0 +1,7 @@
+tracker,mask_ms,frames,actual_ms,clean,clean_ms,masked,masked_ms,divergence_frame,suspect_frames
+Ultra,250,3,300,recovered,0,recovered,0,,[]
+Byte,250,3,300,recovered,0,changed,,18,[]
+Ultra,500,5,500,recovered,0,recovered,0,,[]
+Byte,500,5,500,recovered,0,changed,,20,[]
+Ultra,1000,10,1000,recovered,0,recovered,0,,[]
+Byte,1000,10,1000,recovered,0,changed,,25,[]

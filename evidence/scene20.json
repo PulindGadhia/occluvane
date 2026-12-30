@@ -1,0 +1,323 @@
+{
+  "config": {
+    "source": "scene20",
+    "name": "Walkway",
+    "start": 15,
+    "rect": [
+      0.6901041666666666,
+      0.4548611111111111,
+      0.9244791666666666,
+      0.7552083333333334
+    ],
+    "anchors": {
+      "14": [
+        0.8541666666666666,
+        0.6163194444444444
+      ],
+      "20": [
+        0.7838541666666666,
+        0.6076388888888888
+      ],
+      "25": [
+        0.7239583333333334,
+        0.5868055555555556
+      ],
+      "35": [
+        0.6354166666666666,
+        0.5347222222222222
+      ]
+    },
+    "model": "n",
+    "durations": [
+      250,
+      500,
+      1000
+    ],
+    "device": "mps",
+    "width": 768,
+    "height": 576,
+    "fps": 10.0,
+    "count": 50,
+    "lengths": {
+      "250": 3,
+      "500": 5,
+      "1000": 10
+    },
+    "python": "3.15.3",
+    "imgsz": 512,
+    "conf": 0.1,
+    "sha256": "889e4395a225cd424286170a1f80a22af0300f6cdffc913172d28c9806388942",
+    "trackers": {
+      "Ultra": "ultralytics-tracker",
+      "Byte": "bytetrack"
+    },
+    "versions": {
+      "torch": "2.16.0",
+      "numpy": "2.6.0",
+      "ultralytics": "8.4.265",
+      "opencv-python": "5.1.0.95",
+      "lap": "0.5.14"
+    },
+    "weights_sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef"
+  },
+  "results": [
+    {
+      "tracker": "Ultra",
+      "duration": 250,
+      "clean": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 18,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "masked": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 18,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "divergence": null
+    },
+    {
+      "tracker": "Byte",
+      "duration": 250,
+      "clean": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 18,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "masked": {
+        "before": 1,
+        "status": "changed",
+        "ms": null,
+        "frame": null,
+        "suspect_frames": [],
+        "observations": [
+          null,
+          21,
+          21,
+          21,
+          21,
+          21,
+          21,
+          21,
+          21,
+          21
+        ]
+      },
+      "divergence": 18
+    },
+    {
+      "tracker": "Ultra",
+      "duration": 500,
+      "clean": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 20,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "masked": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 20,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "divergence": null
+    },
+    {
+      "tracker": "Byte",
+      "duration": 500,
+      "clean": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 20,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "masked": {
+        "before": 1,
+        "status": "changed",
+        "ms": null,
+        "frame": null,
+        "suspect_frames": [],
+        "observations": [
+          null,
+          25,
+          25,
+          25,
+          25,
+          25,
+          25,
+          25,
+          25,
+          25
+        ]
+      },
+      "divergence": 20
+    },
+    {
+      "tracker": "Ultra",
+      "duration": 1000,
+      "clean": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 25,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "masked": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 25,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "divergence": null
+    },
+    {
+      "tracker": "Byte",
+      "duration": 1000,
+      "clean": {
+        "before": 1,
+        "status": "recovered",
+        "ms": 0,
+        "frame": 25,
+        "suspect_frames": [],
+        "observations": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "masked": {
+        "before": 1,
+        "status": "changed",
+        "ms": null,
+        "frame": null,
+        "suspect_frames": [],
+        "observations": [
+          null,
+          31,
+          31,
+          31,
+          31,
+          31,
+          31,
+          31,
+          31,
+          31
+        ]
+      },
+      "divergence": 25
+    }
+  ]
+}

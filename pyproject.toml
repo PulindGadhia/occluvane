@@ -1,0 +1,9 @@
+[project]
+name = "occluvane"
+version = "0.1.0"
+requires-python = ">=3.15"
+dependencies = [
+    "lap>=0.5.14",
+    "pytest>=9.2.0",
+    "ultralytics>=8.4.265",
+]

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="680" height="144" viewBox="0 0 680 144" fill="none">
+<defs>
+ <pattern id="blocks" width="94" height="66" patternUnits="userSpaceOnUse" patternTransform="rotate(-23)"><path d="M4 4h48v20H4zM58 4h30v20H58zM4 31h21v30H4zM31 31h57v30H31z" fill="#17232d" stroke="#273641"/></pattern>
+ <path id="a" d="M-40 130C164 63 223 50 282 76S378 148 722 20"/>
+ <path id="b" d="M160 190 576 -42"/>
+ <path id="ramp" d="M195 170C252 127 265 65 325 36C400 0 445 74 369 102S267 34 158 75"/>
+ <path id="flow" d="M-40 119C164 52 223 39 282 65S378 137 722 9"/>
+ <path id="back" d="M718 32C378 160 341 114 282 88S164 75 -40 142"/>
+ <path id="north" d="M153 181 569 -51"/><path id="south" d="M583 -33 167 199"/>
+ <g id="auto"><rect x="-9" y="-4" width="18" height="8" rx="2.5" fill="currentColor"/><path d="M-4 -2.9h8l2 1v4H-5z" fill="#152535"/><path d="M-2 -3h5v6h-5" fill="currentColor"/><path d="M8 -3v2m0 2v2" stroke="#fff"/><path d="M-9 -3v2m0 2v2" stroke="#ff715c"/></g>
+</defs>
+<path d="M0 0H680V144H0z" fill="url(#blocks)"/>
+<g stroke="#41505e" stroke-width="43"><use xlink:href="#a"/></g>
+<use xlink:href="#a" stroke="#1c2935" stroke-width="40"/>
+<use xlink:href="#a" stroke="#536471" stroke-width="1.8"/>
+<use xlink:href="#flow" stroke="#667985" stroke-dasharray="7 6"/>
+<use xlink:href="#back" stroke="#667985" stroke-dasharray="7 6"/>
+<use xlink:href="#ramp" stroke="#42605e" stroke-width="17"/>
+<use xlink:href="#ramp" stroke="#192c32" stroke-width="14"/>
+<use xlink:href="#ramp" stroke="#90c9b5" stroke-dasharray="5 6"/>
+<use xlink:href="#b" stroke="#060a10" stroke-width="58" opacity=".6"/>
+<use xlink:href="#b" stroke="#536372" stroke-width="44"/>
+<use xlink:href="#b" stroke="#243342" stroke-width="41"/>
+<use xlink:href="#b" stroke="#b0bd54" stroke-width="1.8"/>
+<use xlink:href="#north" stroke="#81909c" stroke-dasharray="8 7"/>
+<use xlink:href="#south" stroke="#81909c" stroke-dasharray="8 7"/>
+<g id="paused"/><style>#paused:target ~ .drive { display:none } @media(prefers-reduced-motion:reduce){.drive{display:none}}</style>
+<g class="drive" color="#defb55"><use xlink:href="#auto"/><animateMotion dur="12s" begin="-0.75s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#flow"/></animateMotion></g>
+<g class="drive" color="#5bebdf"><use xlink:href="#auto"/><animateMotion dur="12s" begin="-3.75s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#flow"/></animateMotion></g>
+<g class="drive" color="#f6fbff"><use xlink:href="#auto"/><animateMotion dur="12s" begin="-6.75s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#flow"/></animateMotion></g>
+<g class="drive" color="#ff9666"><use xlink:href="#auto"/><animateMotion dur="12s" begin="-9.75s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#flow"/></animateMotion></g>
+<g class="drive" color="#5bebdf"><use xlink:href="#auto"/><animateMotion dur="14s" begin="-1.26s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#back"/></animateMotion></g>
+<g class="drive" color="#f6fbff"><use xlink:href="#auto"/><animateMotion dur="14s" begin="-4.76s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#back"/></animateMotion></g>
+<g class="drive" color="#ff9666"><use xlink:href="#auto"/><animateMotion dur="14s" begin="-8.26s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#back"/></animateMotion></g>
+<g class="drive" color="#defb55"><use xlink:href="#auto"/><animateMotion dur="14s" begin="-11.76s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#back"/></animateMotion></g>
+<g class="drive" color="#f6fbff"><use xlink:href="#auto"/><animateMotion dur="14s" begin="-3.29s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#ramp"/></animateMotion></g>
+<g class="drive" color="#ff9666"><use xlink:href="#auto"/><animateMotion dur="14s" begin="-10.29s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#ramp"/></animateMotion></g>
+<g class="drive" color="#ff9666"><use xlink:href="#auto"/><animateMotion dur="8s" begin="-1.55s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#north"/></animateMotion></g>
+<g class="drive" color="#defb55"><use xlink:href="#auto"/><animateMotion dur="8s" begin="-4.21s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#north"/></animateMotion></g>
+<g class="drive" color="#5bebdf"><use xlink:href="#auto"/><animateMotion dur="8s" begin="-6.88s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#north"/></animateMotion></g>
+<g class="drive" color="#defb55"><use xlink:href="#auto"/><animateMotion dur="9s" begin="-2.07s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#south"/></animateMotion></g>
+<g class="drive" color="#5bebdf"><use xlink:href="#auto"/><animateMotion dur="9s" begin="-5.07s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#south"/></animateMotion></g>
+<g class="drive" color="#f6fbff"><use xlink:href="#auto"/><animateMotion dur="9s" begin="-8.07s" repeatCount="indefinite" rotate="auto"><mpath xlink:href="#south"/></animateMotion></g>
+</svg>

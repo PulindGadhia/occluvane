@@ -1,0 +1,61 @@
+# Browser build and deployment
+
+[Open the public studio](https://occluvane.vercel.app) · [Project overview](../README.md) · [Python setup](../LOCAL_GUIDE.md)
+
+Vercel serves static files over HTTPS. The browser decodes each frame and runs detection on its own CPU. The single-user Python API stays bound to loopback. No cloud inference API, database account or camera relay is needed.
+
+## Build from the project root
+
+Complete the Python setup first. Use a recent Node.js LTS with npm. The build expects the four source presets and the generated Courtyard experiment under runs/scene0.
+
+```bash
+bash setup.sh
+bash browser/build.sh
+.venv/bin/python browser/preview.py
+```
+
+Open [the preview](http://127.0.0.1:8766). This server supports MP4 range requests and sends the same cross-origin isolation headers as the production site. The local Python studio uses port 8765.
+
+The build script converts the two YOLO26 weights to ONNX, checks the graphs, verifies the two MediaPipe downloads, installs the locked npm dependencies and bundles the browser code. On a subsequent UI-only edit, run the following command to reuse the cached models.
+
+```bash
+.venv/bin/python browser/build.py
+```
+
+## Publish with Vercel
+
+Use a clean build directory. Check the generated catalog and make sure the output contains only demo media. Keep uploads, secrets and personal recordings out of dist. The Vercel configuration is copied from [vercel.json](vercel.json).
+
+```bash
+cd dist
+vercel link --project occluvane
+vercel deploy --prod --archive=tgz
+```
+
+This is a manual static deployment. A Git push by itself does not rebuild the exported models. Use a different Vercel project name for a separate fork. Verify the production URL in a fresh browser session after publishing.
+
+## Runtime map
+
+- [host.js](host.js) implements the studio interface for video seeking, file import, IndexedDB storage, source crops, replay access and browser sessions. The browser edition reads only the built-in catalog from the site. Files are stored locally by content digest.
+- [inference.js](inference.js) letterboxes frames for YOLO26, converts pixels to channel-first tensors, filters overlapping boxes, maps detections back to video pixels and fits MediaPipe landmarks to eligible person crops.
+- [track.mjs](track.mjs) decodes the exported tensor, assigns class-consistent IDs and scores recovery. Overlap compares bounding boxes. Motion predicts the next box from a smoothed velocity and keeps unmatched tracks longer. Each tracker owns its own ID sequence.
+- [lab.js](lab.js) reuses detections when the input pixels match, encodes a four-panel H.264 replay for each duration and creates report, track, summary and ZIP downloads. Timing assumes constant frame rate.
+- [build.py](build.py) selects the four preset videos and one reference run by name. [export.py](export.py) exports dynamic input dimensions for the two supported detection sizes.
+
+## Verification
+
+Run the browser logic tests with Node.js from the repository root.
+
+```bash
+node --test browser/*.test.mjs test_*.cjs
+```
+
+For an end-to-end check, play Motorway, inspect a crop, run all three mask durations and open Full ZIP. A complete Motorway run has eight track sequences of 180 frames each. Then import a short pedestrian clip, verify skeletons and reload the page to check local storage. The built-in Courtyard replay remains available before any new experiment is saved.
+
+## Troubleshooting
+
+- **Slow first launch** · Allow the runtime and model files to download. Switch to Nano and 512 for a lighter configuration.
+- **Missing body overlay** · Use a recent WebGL-capable browser. Check that the detector can see a person and that Body & hand tracking is enabled.
+- **Cannot encode a replay** · Use a browser with WebCodecs H.264 encoding or run the local FFmpeg version.
+- **Missing imported videos** · Return to the same browser profile and origin. Device storage limits, private browsing and site-data cleanup can remove results.
+- **Permission denied** · Allow the camera only on the studio site or choose a local MP4 instead. The studio does not request microphone access.

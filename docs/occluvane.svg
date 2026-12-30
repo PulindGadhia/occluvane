@@ -1,0 +1,280 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="324" viewBox="0 0 1200 324" role="img" aria-label="Occluvane, an object tracking studio. A tracking box follows a blue car.">
+<style>
+text{font-family:Arial,Helvetica,sans-serif}.barricade{display:none}.beam{opacity:.22}.lamp{fill:#243861}.green{fill:#47efaf}
+.coupe,.box{animation:slide 5s ease-in-out infinite}.asphalt{animation:travel .65s linear infinite}.speedlines{animation:dash 1.1s ease-in-out infinite}.spokes{animation:spin 1s linear infinite;transform-box:fill-box;transform-origin:center}.scanner{animation:scan 3.5s ease-in-out infinite}
+@keyframes slide{0%,100%{transform:translateX(-13px)}50%{transform:translateX(7px)}}
+@keyframes travel{to{transform:translateX(-60px)}}@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dash{50%{transform:translateX(-24px);opacity:.45}}
+@keyframes scan{0%,100%{transform:translateX(0);opacity:.1}50%{transform:translateX(316px);opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7faff"/><stop offset="1" stop-color="#dce8ff"/></linearGradient>
+<pattern id="dots" patternUnits="userSpaceOnUse" width="21" height="21"><circle cx="3" cy="3" r="1.4" fill="#b3caff"/></pattern></defs>
+<rect width="1200" height="324" rx="26" fill="url(#bg)"/>
+<rect x="610" y="24" width="554" height="268" fill="url(#dots)" opacity=".55"/>
+<g transform="translate(57 56) scale(1.03)">
+ <g transform="translate(9 1) skewX(-14)">
+  <rect x="0" width="34" height="38" rx="13" fill="#214aff"/>
+  <rect x="8" y="8" width="18" height="22" rx="6" fill="#fff"/>
+  <path d="M19 9v19" stroke="#214aff" stroke-width="4" stroke-dasharray="5 3"/>
+  <path d="M-5 15H7M-8 22H5" stroke="#fff" stroke-width="3"/>
+ </g>
+</g>
+<text x="124" y="83" font-size="17" font-weight="bold" letter-spacing="3" fill="#244fe5">COMPUTER VISION</text>
+<text x="52" y="183" font-size="92" font-weight="bold" letter-spacing="-5" fill="#0c2045">Occluvane</text>
+<text x="58" y="244" font-size="25" font-weight="500" fill="#3b5075">Track motion. Test what happens out of sight.</text>
+<svg x="565" y="68" width="610" height="191" viewBox="0 -10 600 191" fill="none"><defs>
+              <linearGradient id="paint" x1=".48" y1="0" x2=".48" y2="1">
+                <stop stop-color="#8dc8ff" />
+                <stop offset=".15" stop-color="#397aff" />
+                <stop offset=".46" stop-color="#2251fa" />
+                <stop offset=".53" stop-color="#497fff" />
+                <stop offset=".77" stop-color="#173cdc" />
+                <stop offset="1" stop-color="#071568" />
+              </linearGradient>
+              <linearGradient id="window" x2=".2" y2="1">
+                <stop stop-color="#0b1837" />
+                <stop offset=".65" stop-color="#263d67" />
+                <stop offset="1" stop-color="#0b1532" />
+              </linearGradient>
+              <linearGradient id="shine">
+                <stop stop-color="#b1e1ff" stop-opacity="0" />
+                <stop offset=".54" stop-color="#e4f7ff" />
+                <stop offset="1" stop-color="#95bdff" stop-opacity=".12" />
+              </linearGradient>
+              <pattern
+                id="dashes"
+                width="60"
+                height="6"
+                patternUnits="userSpaceOnUse"
+              >
+                <path d="M0 3H41" stroke="#a3b6d9" stroke-width="3" />
+              </pattern>
+              <pattern
+                id="checks"
+                width="18"
+                height="18"
+                patternUnits="userSpaceOnUse"
+                patternTransform="skewX(-21)"
+              >
+                <path d="M0 0H9V9H0ZM9 9h9v9H9Z" fill="#bccff7" />
+              </pattern>
+              <pattern
+                id="blocks"
+                width="65"
+                height="20"
+                patternUnits="userSpaceOnUse"
+                patternTransform="skewX(-33)"
+              >
+                <path d="M0 0h32v20H0z" fill="#ff6d35" />
+              </pattern>
+              <g id="tire">
+                <circle r="26" fill="#101932" />
+                <circle r="21.5" stroke="#283452" stroke-width="2" />
+                <circle
+                  r="17"
+                  fill="#111f3a"
+                  stroke="#adc3e5"
+                  stroke-width="2.5"
+                />
+                <path d="M9 -10Q17 0 9 11" stroke="#fe6330" stroke-width="5" />
+                <g class="spokes" stroke="#dae8fa" stroke-width="3">
+                  <path id="arm" d="M0 0L-3 -12L-6 -16" />
+                  <use href="#arm" transform="rotate(45)" />
+                  <use href="#arm" transform="rotate(90)" />
+                  <use href="#arm" transform="rotate(135)" />
+                  <use href="#arm" transform="rotate(180)" />
+                  <use href="#arm" transform="rotate(225)" />
+                  <use href="#arm" transform="rotate(270)" />
+                  <use href="#arm" transform="rotate(315)" />
+                </g>
+                <circle r="5" fill="#7284a9" />
+                <circle r="3" fill="#15203d" />
+              </g>
+              <g id="cone">
+                <path d="M0 0h-27l3-4h21z" fill="#23304a" />
+                <path d="M-23-4l8-30h3l8 30Z" fill="#ff7037" />
+                <path d="M-19-19h11l-1-5h-9zM-21-9h15l-1-5h-13z" fill="#fff" />
+              </g>
+            </defs>
+            <path
+              d="M104 137V91h15V64h6V49h2v15h7v29h16V61h22V44h9V25h3v19h9v17h6v23h8V54h17v33h20V33h15V20h11v13h10v45h26V55h15V37h19v36h22V58h29v25h15V42h10V17h4v25h12v35h19V54h21v39h13V74h27V52h21v85Z"
+              fill="#dee8f9"
+            />
+            <path
+              d="M43 123h450M86 106h456"
+              stroke="#adc4e6"
+              stroke-width="2"
+            />
+            <path
+              d="M115 105v31m50-31v31m300-31v31m47-31v31"
+              stroke="#adc4e6"
+              stroke-width="4"
+            />
+            <path d="M72 137h508" stroke="#9cafce" stroke-width="2" />
+            <path d="M452 17h66v36h-66z" fill="url(#checks)" opacity=".72" />
+            <g class="asphalt">
+              <rect
+                x="-65"
+                y="146"
+                width="750"
+                height="6"
+                fill="url(#dashes)"
+              />
+            </g>
+            <path d="M551 137V39" stroke="#556685" stroke-width="5" />
+            <rect x="536" y="19" width="30" height="66" rx="9" fill="#142039" />
+            <g stroke="#364661" stroke-width="2">
+              <circle cx="551" cy="34" r="7" class="lamp red" />
+              <circle cx="551" cy="52" r="7" class="lamp amber" />
+              <circle cx="551" cy="70" r="7" class="lamp green" />
+            </g>
+            <g class="speedlines" stroke-linecap="round">
+              <path
+                d="M58 86H214M100 115H212M147 65H253"
+                stroke="#648cf9"
+                stroke-width="3"
+              />
+              <path
+                d="M76 74h65m-104 23h121m-26 30h46"
+                stroke="#a7bff7"
+                stroke-width="2"
+              />
+            </g>
+            <use href="#cone" x="154" y="139" />
+            <use
+              href="#cone"
+              x="124"
+              y="139"
+              transform="translate(18 20) scale(.86)"
+            />
+            <g class="coupe">
+              <ellipse
+                cx="345"
+                cy="137"
+                rx="169"
+                ry="6"
+                fill="#6173a5"
+                opacity=".24"
+              />
+              <path d="M194 99l12-11h264l29 23-3 12-20 3H207Z" fill="#0c1732" />
+              <g class="chassis">
+                <path
+                  d="M210 81l-19-13h-8l-2-6h43l2 5-16 1 18 12"
+                  fill="#101b37"
+                />
+                <path
+                  d="M194 106l-4-15 6-13 40-7 49-25q11-5 34-5l36 1q17 0 34 11l37 23q41 4 64 13l12 12 2 14-6 8-30 1c4-26-7-43-30-43s-33 20-28 44H278c6-28-10-44-29-44-22 0-35 16-31 42l-26-8Z"
+                  fill="url(#paint)"
+                  stroke="#1536ac"
+                  stroke-width="2"
+                />
+                <path
+                  d="M238 73l50-24q10-4 30-4h32q17 0 32 9l34 22-161 1Z"
+                  fill="url(#window)"
+                  stroke="#89b3ff"
+                  stroke-width="2"
+                />
+                <path
+                  d="M252 72l43-20 11-2-23 24zm44 1 23-25h25l-23 25z"
+                  fill="#5e7fa9"
+                  opacity=".45"
+                />
+                <path
+                  d="M302 46l-11 30m74-29 30 29"
+                  stroke="#091735"
+                  stroke-width="5"
+                />
+                <path
+                  d="M262 75l137 1M202 81q36-10 56-4"
+                  stroke="#8cbaff"
+                  stroke-width="2"
+                />
+                <path
+                  d="M277 80q74 8 148-2M448 79l40 10"
+                  stroke="url(#shine)"
+                  stroke-width="3"
+                />
+                <path
+                  d="M281 114l119-18-12 18-104 5Z"
+                  fill="#09228e"
+                  opacity=".84"
+                />
+                <path
+                  d="M283 118l102-6 18-10"
+                  stroke="#699bff"
+                  stroke-width="2"
+                />
+                <path d="M296 77q-10 19-1 39h84l11-33-6-7" stroke="#1136aa" />
+                <path
+                  d="M273 87l14 2-8 13-3-8zM306 83h13v3h-14Zm79-8-6-5 3-5h12l4 6-6 4Z"
+                  fill="#142344"
+                />
+                <path
+                  d="M277 123h133v5H276zm193-3 34-5 5 7-40 4Z"
+                  fill="#081331"
+                />
+                <path d="M190 86l33-1-10 8-21 1z" fill="#571335" />
+                <path d="M192 88h23l-4 3h-19" fill="#ff4e37" />
+                <path
+                  d="M470 88l21 3 10 10-20-3z"
+                  fill="#d8f7ff"
+                  stroke="#132666"
+                  stroke-width="2"
+                />
+                <path
+                  d="M481 105h19v8l-16 2Zm-288-3 20 4v7l-17-3z"
+                  fill="#101b36"
+                />
+                <path
+                  d="M215 108q3-32 33-32t34 32m122 1q6-32 34-32 30 0 34 31"
+                  stroke="#6fa5ff"
+                  stroke-width="2"
+                />
+                <g fill="#e9f3ff" transform="translate(329 85) skewX(-25)">
+                  <rect width="5" height="17" />
+                  <rect x="8" width="5" height="17" />
+                  <rect x="16" width="5" height="17" />
+                </g>
+                <path
+                  class="beam"
+                  d="M490 95l94-12v42l-91-27Z"
+                  fill="#ffdf65"
+                />
+              </g>
+              <use href="#tire" x="248" y="111" />
+              <use href="#tire" x="438" y="111" />
+            </g>
+            <g class="barricade">
+              <path
+                d="M307 144v-49m95 0v49"
+                stroke="#1b2842"
+                stroke-width="6"
+              />
+              <rect
+                x="290"
+                y="89"
+                width="130"
+                height="22"
+                rx="4"
+                fill="white"
+              />
+              <rect
+                x="290"
+                y="89"
+                width="130"
+                height="22"
+                rx="4"
+                fill="url(#blocks)"
+              />
+              <path d="M296 144h22m73 0h22" stroke="#1b2842" stroke-width="5" />
+            </g>
+            <use href="#cone" x="535" y="143" />
+          
+<g class="box">
+<path d="M177 49v-17h22M493 32h22v17M515 122v20h-22M199 142h-22v-20" stroke="#1947ef" stroke-width="3"/>
+<rect x="177" y="32" width="338" height="110" rx="2" stroke="#214aff" opacity=".4"/>
+<rect x="177" y="3" width="96" height="24" rx="5" fill="#204aff"/>
+<text x="190" y="20" font-size="13" fill="white" font-weight="bold" letter-spacing="1">CAR  #07</text>
+<path class="scanner" d="M188 35v104" stroke="#00ceca" stroke-width="2"/>
+</g></svg></svg>
