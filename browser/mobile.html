@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Occluvane · Mobile layout tests</title>
+  <style>
+    body {
+      background: #18243a;
+      color: white;
+      font: 15px system-ui;
+      margin: 0;
+    }
+    header {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 8px;
+    }
+    button,
+    select {
+      font: inherit;
+      padding: 6px;
+    }
+    iframe {
+      border: 0;
+      background: white;
+    }
+    #stage {
+      display: flex;
+      align-items: flex-start;
+      gap: 15px;
+      justify-content: center;
+    }
+    #stage > div {
+      flex: none;
+      text-align: center;
+    }
+    #stage b {
+      display: block;
+      padding: 6px;
+    }
+    #log {
+      font: 14px monospace;
+      white-space: pre-wrap;
+      padding: 4px 10px;
+    }
+  </style>
+  <header>
+    <button id="phones">Phones</button><button id="wide">Landscape</button>
+    <button id="all">Run layout tests</button>
+    <button id="settings">Settings</button><button id="picker">Picker</button
+    ><button id="lab">Lab</button><button id="runs">Replays</button>
+    <button id="home">Live</button><button id="camera">Camera view</button
+    ><button id="pose">Courtyard</button>
+  </header>
+  <div id="log" role="status">Loading…</div>
+  <div id="stage"></div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    new MutationObserver(() => {
+      document.title =
+        $("log").textContent.split("\n")[0] + " · Mobile layout tests";
+    }).observe($("log"), { childList: true });
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const phones = [
+        [320, 568],
+        [390, 844],
+        [430, 932],
+      ],
+      landscape = [[844, 390]];
+    const sizes = [
+      [320, 568],
+      [360, 740],
+      [375, 667],
+      [390, 844],
+      [412, 915],
+      [430, 932],
+      [568, 320],
+      [667, 375],
+      [700, 420],
+      [701, 380],
+      [768, 1024],
+      [844, 390],
+      [915, 412],
+      [1024, 768],
+      [1440, 900],
+    ];
+    const check = async (callback) => {
+      for (let i = 0; i < 400; i++) {
+        if (callback()) return;
+        await pause(75);
+      }
+      throw Error("Timeout waiting for " + callback.toString());
+    };
+    let views = [];
+    const draw = async (sizes) => {
+      views = [];
+      $("stage").replaceChildren();
+      for (const [width, height] of sizes) {
+        const div = document.createElement("div"),
+          f = document.createElement("iframe"),
+          label = document.createElement("b");
+        f.width = width;
+        f.height = height;
+        f.src = "/";
+        label.textContent = width + " × " + height;
+        div.append(label, f);
+        $("stage").append(div);
+        views.push(f);
+      }
+      await Promise.all(
+        views.map((f) =>
+          check(() =>
+            f.contentDocument
+              ?.querySelector("#status")
+              ?.textContent.startsWith("Preview ·"),
+          ),
+        ),
+      );
+      $("log").textContent = "Ready";
+    };
+    const choose = async (f, key) => {
+      const d = f.contentDocument,
+        by = (id) => d.getElementById(id);
+      d.querySelector("dialog[open]")?.close();
+      if (key === "settings" || key === "picker") {
+        by(key === "settings" ? "tune" : "source").click();
+      } else if (key === "camera" || key === "pose") {
+        by("source").click();
+        d.querySelector(
+          'button[value="' + (key === "camera" ? "camera" : "scene0") + '"]',
+        ).click();
+        if (key === "pose")
+          await check(
+            () =>
+              !by("poseBar").hidden &&
+              by("poseState").textContent.includes("skeleton"),
+          );
+      } else {
+        d.querySelector(
+          'nav [data-page="' + (key === "home" ? "live" : key) + '"]',
+        ).click();
+        if (key === "runs")
+          await check(() => by("scores").childElementCount > 0);
+        if (key === "home")
+          await check(() => by("status").textContent.startsWith("Preview ·"));
+      }
+      await pause(420);
+    };
+    const errors = new Set();
+    let checks = 0;
+    function verify(f, area) {
+      const d = f.contentDocument,
+        root = d.querySelector("dialog[open]") || d.body;
+      const fail = (msg) => errors.add(f.width + " " + area + " " + msg);
+      if (d.documentElement.scrollWidth > f.width * 1 + 1)
+        fail("page overflow " + d.documentElement.scrollWidth);
+      for (const el of [
+        root,
+        ...root.querySelectorAll(
+          "button,select,.viewer,.layout,.row,.controls,#poseBar,.strip,.sub,.sourceCard,aside,section,.photoTabs,#timeline,.bar,nav,.screen,.step,.badge,.follow,.uploadRow,#links,#objects,#gallery, a",
+        ),
+      ]) {
+        if (!el.clientWidth || !el.clientHeight) continue;
+        const b = el.getBoundingClientRect(),
+          name = el.id || el.className || el.tagName;
+        if (b.left < -1 || b.right > Number(f.width) + 1)
+          fail(name + " outside viewport");
+        if (
+          el.scrollWidth > el.clientWidth + 2 &&
+          !el.matches("select,#drive,#source,.screen")
+        )
+          fail(name + " overflow " + (el.scrollWidth - el.clientWidth));
+      }
+      checks++;
+    }
+    async function run() {
+      errors.clear();
+      checks = 0;
+      await draw([phones[1]]);
+      const f = views[0],
+        d = f.contentDocument,
+        by = (id) => d.getElementById(id);
+      const expect = (value, message) => {
+        if (!value) throw Error(message);
+      };
+      const widths = async (area) => {
+        for (const [w, h] of sizes) {
+          f.width = w;
+          f.height = h;
+          await pause(110);
+          verify(f, area);
+        }
+        f.width = 390;
+        f.height = 844;
+        $("log").textContent =
+          checks +
+          " checks · " +
+          errors.size +
+          " issues\n" +
+          Array.from(errors).slice(0, 12).join(" | ");
+      };
+      await widths("Live");
+      by("guide").click();
+      await widths("Help");
+      by("help").close();
+      d.querySelector(".thumbnail").click();
+      await check(() => !by("actual").hidden);
+      await widths("Photo");
+      by("photo").close();
+      by("play").click();
+      await check(() => by("status").textContent.startsWith("Tracking"));
+      by("record").click();
+      await check(() => Number(by("seek").value) >= 10);
+      by("play").click();
+      await check(() => !by("recording").hidden);
+      by("seenTab").click();
+      await widths("Gallery & recording");
+      expect(by("gallery").children.length > 0, "No captured photos");
+      by("nowTab").click();
+
+      for (const page of [
+        "settings",
+        "picker",
+        "pose",
+        "lab",
+        "runs",
+        "home",
+        "camera",
+      ]) {
+        await choose(f, page);
+        await widths(page);
+        if (page === "lab") {
+          by("draw").click();
+          await widths("Mask editor");
+          expect(
+            by("canvas").classList.contains("editing"),
+            "Mask gestures inactive",
+          );
+          by("cancelEdit").click();
+          expect(by("editHint").hidden, "Mask cancel failed");
+        }
+        if (page === "runs") {
+          await check(() => by("movie").readyState > 1);
+          const old = by("movie").currentTime;
+          by("forwardFrame").click();
+          await pause(150);
+          expect(by("movie").currentTime > old, "Next replay frame failed");
+          by("backFrame").click();
+          await pause(150);
+          expect(
+            Math.abs(by("movie").currentTime - old) < 0.07,
+            "Previous replay frame failed",
+          );
+        }
+        if (page === "camera") {
+          by("flipCamera").click();
+          expect(
+            by("status").textContent === "Rear camera",
+            "Rear camera selection failed",
+          );
+          by("flipCamera").click();
+          expect(
+            by("status").textContent === "Front camera",
+            "Front camera selection failed",
+          );
+          expect(!by("camera").srcObject, "Camera should stay off");
+          by("full").click();
+          await check(() => !by("exitFull").hidden);
+          await widths("Full screen");
+          by("exitFull").click();
+          await check(() => by("exitFull").hidden);
+        }
+      }
+      $("log").textContent =
+        "DONE · " +
+        checks +
+        " checks · " +
+        errors.size +
+        " issues\n" +
+        Array.from(errors).slice(0, 16).join(" | ");
+    }
+    function report(e) {
+      $("log").textContent = e.message;
+    }
+    for (const id of [
+      "home",
+      "settings",
+      "picker",
+      "lab",
+      "runs",
+      "camera",
+      "pose",
+    ])
+      $(id).onclick = () =>
+        Promise.all(views.map((f) => choose(f, id))).catch(report);
+    $("all").onclick = () => run().catch(report);
+    $("phones").onclick = () => draw(phones).catch(report);
+    $("wide").onclick = () => draw(landscape).catch(report);
+    if (location.hash === "#test") run().catch(report);
+    else draw(phones).catch(report);
+  </script>
+</html>

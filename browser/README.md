@@ -50,6 +50,8 @@ Run the browser logic tests with Node.js from the repository root.
 node --test browser/*.test.mjs test_*.cjs
 ```
 
+After building and starting the preview server, open [the local layout runner](http://127.0.0.1:8766/mobile#test) in Chrome. Keep the window visible until the counter says **DONE**. It resizes a real studio frame across 15 viewport sizes, checks for clipping and overflow, and exercises sample tracking, recording, photos, pose, mask editing, replay controls and the camera selector. The camera stays off. Use [the manual view](http://127.0.0.1:8766/mobile) to inspect three phone sizes side by side. These pages stay out of the production build.
+
 For an end-to-end check, play Motorway, inspect a crop, run all three mask durations and open Full ZIP. A complete Motorway run has eight track sequences of 180 frames each. Then import a short pedestrian clip, verify skeletons and reload the page to check local storage. The built-in Courtyard replay remains available before any new experiment is saved.
 
 ## Troubleshooting

@@ -108,4 +108,12 @@ On one Courtyard frame with three skeletons, median OpenCV pose time across seve
 
 ## Browser deployment checks
 
+### Responsive layout
+
+The [local browser fixture](browser/mobile.html) passed 195 layout checks in Chrome on macOS. It checked 13 interface states at 15 viewport sizes from 320 × 568 to 1440 × 900, including 568 × 320 and 844 × 390 landscape layouts. The checks measured page width, control bounds and content overflow. The run also exercised recording on Motorway, photo viewing, the Courtyard skeleton, canceling mask edits, stepping through a replay, camera selection with the sensor off and the in-page full-screen viewer.
+
+These measurements cover simulated screen sizes. Physical touch gestures, camera switching and browser-specific behavior on iOS and Android still need device testing.
+
+### Tracking and exports
+
 The source suite passed 28 Python tests and 15 JavaScript tests, including four browser-specific tests for tensor decoding, ID association and mask scoring. The static build on the Mac recognized cars and trucks on Motorway and rendered three skeletons in the first Courtyard frame. An MP4 import of that clip also rendered three skeletons. Both the Motorway and Courtyard browser trials completed. The Motorway ZIP passed an integrity check and contained three MP4s, a CSV, settings, tracks and an HTML report. All eight track sequences contained 180 frames. These checks exercise browser functionality. The ByteTrack and Ultralytics measurements above belong to the Python edition.

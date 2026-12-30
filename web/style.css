@@ -146,6 +146,8 @@ header {
 }
 nav {
   position: relative;
+  min-width: 0;
+  overflow: clip;
   isolation: isolate;
   background: #eef2f9;
   padding: 4px;
@@ -161,8 +163,8 @@ nav {
   background: white;
   box-shadow: 0 2px 6px #162e5920;
   transition:
-    width 0.32s,
-    transform 0.41s cubic-bezier(0.2, 0.8, 0.26, 1.25);
+    width 0.32s ease-out,
+    left 0.32s ease-out;
 }
 nav button,
 nav button:hover:not(:disabled) {
@@ -447,7 +449,7 @@ video {
   object-fit: contain;
 }
 .screen canvas {
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
   height: auto;
 }
 .screen:fullscreen {
@@ -1090,161 +1092,6 @@ dialog::backdrop {
     padding: 20px;
   }
 }
-@media (max-width: 650px) {
-  main,
-  .bar {
-    width: 93%;
-  }
-  .bar {
-    height: auto;
-    grid-template-columns: 1fr auto;
-    padding: 11px 0;
-    gap: 10px;
-  }
-  .brand {
-    font-size: 22px;
-  }
-  nav {
-    grid-row: 2;
-    grid-column: 1/-1;
-    display: grid;
-    grid-template-columns: 1fr 1.25fr 0.9fr;
-  }
-  nav button {
-    padding: 0 3px;
-    font-size: 12px;
-    white-space: nowrap;
-    min-height: 34px;
-  }
-  nav .icon {
-    width: 16px;
-  }
-  .hero {
-    min-height: 114px;
-    overflow: hidden;
-  }
-  .hero h1 {
-    font-size: 29px;
-  }
-  .hero p {
-    font-size: 13px;
-    max-width: 235px;
-    margin-top: 5px;
-  }
-  .hero > div {
-    width: 59%;
-  }
-  #drive {
-    width: 67%;
-    position: absolute;
-    right: -6%;
-    top: 50%;
-    translate: 0 -50%;
-    mask-image: linear-gradient(90deg, transparent 25%, #000 47%);
-  }
-  .strip {
-    padding: 10px;
-    gap: 5px;
-  }
-  #sources {
-    gap: 6px;
-  }
-  #source {
-    max-width: 34vw;
-    min-width: 0;
-    font-size: 12px;
-    padding-left: 9px;
-  }
-  #upload {
-    font-size: 0;
-    gap: 0;
-    width: 38px;
-    padding: 0;
-  }
-  #upload .icon {
-    width: 18px;
-  }
-  .badge {
-    font-size: 10px;
-    gap: 6px;
-  }
-  .screen {
-    margin: 0 6px;
-    border-radius: 10px;
-  }
-  .controls {
-    padding: 10px 8px;
-    gap: 4px;
-  }
-  #play {
-    min-width: 105px;
-    min-height: 36px;
-    padding: 0 8px;
-    font-size: 12px;
-  }
-  #time,
-  .sub {
-    font-size: 10px;
-  }
-  .sub {
-    padding: 0 10px 9px;
-    gap: 6px;
-  }
-  #performance {
-    padding-left: 6px;
-  }
-  .controls button:not(.primary) {
-    min-width: 21px;
-  }
-  #record {
-    font-size: 11px;
-    padding: 0 4px;
-  }
-  #objects,
-  #scores,
-  #lab {
-    display: block;
-  }
-  #links {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .row {
-    min-height: 53px;
-  }
-  .flex {
-    gap: 8px;
-  }
-  #drive:active {
-    transform: none;
-  }
-}
-@media (max-width: 420px) {
-  nav button {
-    gap: 4px;
-    font-size: 11px;
-  }
-  .hero h1 {
-    font-size: 25px;
-  }
-  .hero p {
-    font-size: 12px;
-  }
-  .hero > div {
-    width: 55%;
-  }
-  #drive {
-    right: -4%;
-  }
-  .sub {
-    font-size: 9px;
-  }
-  #record {
-    font-size: 10px;
-  }
-  #source {
-    max-width: 32vw;
-  }
-}
 .quiet * {
   animation: none !important;
   transition: none !important;
@@ -1545,16 +1392,6 @@ dialog::backdrop {
 #options {
   max-height: 92dvh;
 }
-@media (max-width: 410px) {
-  #models select {
-    font-size: 13px;
-    padding-left: 8px;
-    padding-right: 25px;
-  }
-  #options {
-    padding: 19px;
-  }
-}
 #poseBar {
   margin: 0 13px 12px;
   display: flex;
@@ -1580,15 +1417,747 @@ dialog::backdrop {
   color: #1a42d8;
   border-radius: 8px;
 }
-@media (max-width: 480px) {
-  #poseBar {
-    margin: 0 7px 7px;
-    font-size: 11px;
-    padding: 6px;
+
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+html:has(dialog[open]),
+html:has(.expandedView) {
+  overflow: hidden;
+}
+button,
+select,
+a,
+summary,
+label {
+  touch-action: manipulation;
+}
+#timeline {
+  display: contents;
+}
+#editHint,
+#replaySteps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 14px;
+}
+#editHint {
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: #edf3ff;
+  color: #153592;
+  border-radius: 10px;
+  margin: 8px 12px 0;
+}
+#cancelEdit {
+  min-height: 44px;
+  flex: none;
+}
+#replaySteps {
+  margin: 6px 0;
+}
+#replayFrame {
+  font-variant-numeric: tabular-nums;
+  min-width: 120px;
+  text-align: center;
+}
+#replaySteps button {
+  font-size: 24px;
+  min-height: 44px;
+  width: 44px;
+  padding: 0;
+  background: var(--mist);
+}
+.screen {
+  grid-template-columns: minmax(0, 1fr);
+}
+.screen canvas.editing {
+  touch-action: none;
+  scroll-margin-block: 60px;
+}
+.screen.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  grid-template-rows: minmax(0, 1fr);
+}
+.screen.expanded canvas {
+  height: 100%;
+  max-height: 100%;
+  width: 100%;
+}
+#exitFull {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  z-index: 1;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  background: #091634cb;
+  color: white;
+  border-color: #ffffff70;
+  font-size: 26px;
+  border-radius: 50%;
+}
+#notice,
+#poseState,
+#recording a {
+  overflow-wrap: anywhere;
+}
+#poseState {
+  min-width: 0;
+}
+#recordedMotion {
+  margin-top: 8px;
+}
+#objects,
+#scores,
+#lab,
+.layout {
+  min-width: 0;
+}
+@media (min-width: 701px) {
+  #transport.webcam #full {
+    margin-left: auto;
+  }
+  #transport.webcam #flipCamera {
+    min-width: 44px;
+  }
+}
+/* Small screens share the same actions and IDs as the desktop studio. */
+@media (max-width: 700px) {
+  main,
+  .bar {
+    width: calc(100% - 24px);
+  }
+  .bar {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 7px 0 10px;
+  }
+  .brand {
+    font-size: 22px;
+  }
+  .tools button,
+  .close {
+    width: 44px;
+    min-height: 44px;
+  }
+  nav {
+    grid-row: 2;
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr) minmax(0, 0.86fr);
+  }
+  nav button {
+    font-size: clamp(12px, 3.4vw, 14px);
+    padding: 0 2px;
     gap: 5px;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  nav .icon {
+    width: 17px;
+    height: 17px;
+  }
+  .hero {
+    min-height: 0;
+    overflow: hidden;
+    padding: 16px 2px;
+  }
+  .hero > div {
+    width: 100%;
+    padding: 0;
+    pointer-events: none;
+  }
+  .hero h1 {
+    font-size: clamp(24px, 6.9vw, 33px);
+    padding: 3px 0;
+    max-width: 57%;
+  }
+  .hero p {
+    font-size: 13px;
+    max-width: none;
+    margin-top: 9px;
+    line-height: 1.4;
+    text-wrap: pretty;
+  }
+  #drive {
+    width: min(53%, 235px);
+    position: absolute;
+    right: 0;
+    top: 5px;
+    height: 54px;
+    mask-image: linear-gradient(90deg, transparent 5%, #000 29%);
+  }
+  #drive svg {
+    height: 100%;
+  }
+  #drive:active {
+    transform: none;
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  aside section,
+  #recording {
+    padding: 14px;
+  }
+  section,
+  #recording {
+    border-radius: 18px;
+  }
+  .viewer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    grid-template-areas:
+      "source source source"
+      "screen screen screen"
+      "hint hint hint"
+      "timeline timeline timeline"
+      "play record full"
+      "status status status"
+      "meta meta meta"
+      "pose pose pose";
+    padding: 10px;
+    gap: 0 6px;
+  }
+  .strip,
+  .controls,
+  .sub {
+    display: contents;
+  }
+  #sources {
+    grid-area: source;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  body[data-view="lab"] #play {
+    grid-column: 1/3;
+  }
+  #source,
+  #upload,
+  #history {
+    min-width: 0;
+    max-width: none;
+    min-height: 44px;
+    font-size: 14px;
+    padding: 0 11px;
+  }
+  #history {
+    grid-area: source;
+    margin-bottom: 10px;
+    padding-right: 36px;
+    width: 100%;
+    font-size: 16px;
+  }
+  .badge {
+    grid-area: status;
+    margin: 12px 0 1px 6px;
+    font-size: 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .badge i {
+    flex: none;
+  }
+  .screen {
+    grid-area: screen;
+    margin: 0;
+    border-radius: 11px;
+  }
+  .screen:not(.expanded) :is(canvas, video) {
+    max-height: min(62svh, 620px);
+  }
+  #editHint {
+    grid-area: hint;
+  }
+  #play {
+    grid-area: play;
+    min-width: 0;
+    font-size: 14px;
+    padding: 0 6px;
+  }
+  #record {
+    grid-area: record;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 9px;
+    font-size: 13px;
+    border: 1px solid #f2d5d9;
+  }
+  #full {
+    grid-area: full;
+    background: var(--mist);
+  }
+  #transport button:not(.primary),
+  #replaySteps button {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+  }
+  #transport button#flipCamera {
+    font-size: 14px;
+    background: var(--mist);
+  }
+  #transport.webcam {
+    display: grid;
+    padding: 0;
+    grid-area: timeline;
+    grid-template-columns: 1fr 44px 44px;
+    gap: 6px;
+    grid-template-areas: "play flip full";
+    margin-top: 10px;
+  }
+  #flipCamera {
+    grid-area: flip;
+  }
+  .viewer:has(.webcam) #record {
+    grid-column: 1/-1;
+    margin-top: 7px;
+  }
+  #timeline {
+    grid-area: timeline;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px auto;
+    align-items: center;
+    gap: 4px;
+    margin: 3px 0;
+  }
+  #time {
+    font-size: 12px;
+    padding-right: 3px;
+  }
+  #seek {
+    height: 44px;
+    width: 100%;
+    background-size: 100% 6px;
+    background-position: center;
+    background-repeat: no-repeat;
+    touch-action: pan-y;
+  }
+  #seek::-webkit-slider-thumb {
+    width: 21px;
+    height: 21px;
+  }
+  #seek::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+  }
+  #spec,
+  #performance {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  #spec {
+    grid-area: meta;
+    padding: 4px 0 2px 6px;
+  }
+  #performance {
+    grid-area: status;
+    padding: 0;
+    border: 0;
+    justify-self: end;
+    align-self: end;
+    margin-bottom: 1px;
+  }
+  .viewer:has(#performance:not([hidden])) .badge {
+    margin-right: 83px;
+  }
+  #poseBar {
+    grid-area: pose;
+    margin: 10px 0 0;
+    padding: 6px 8px;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 1.35;
   }
   #motionExport {
-    font-size: 11px;
-    padding: 0 6px;
+    min-height: 44px;
+    font-size: 13px;
+  }
+  #replaySteps {
+    grid-area: timeline;
+  }
+  #recording a {
+    min-height: 44px;
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+  #recordedMotion {
+    margin-top: 8px;
+  }
+  #objects,
+  #scores,
+  #lab {
+    display: block;
+  }
+  #objects,
+  #gallery {
+    max-height: min(45svh, 360px);
+    overscroll-behavior: auto;
+  }
+  .photoTabs button {
+    min-height: 44px;
+    flex: 1;
+    gap: 6px;
+    padding: 4px 3px 10px;
+  }
+  .row {
+    min-height: 56px;
+    padding: 6px 0;
+  }
+  .follow b,
+  .follow small {
+    flex: none;
+    white-space: nowrap;
+  }
+  .summary span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  #gallery {
+    grid-template-columns: repeat(auto-fill, minmax(min(115px, 100%), 1fr));
+  }
+  #gallery button {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #scores button {
+    padding: 4px 8px;
+    min-height: 46px;
+    gap: 6px;
+  }
+  #scores span {
+    overflow-wrap: anywhere;
+  }
+  .step button,
+  #links a,
+  #run,
+  .step label,
+  .forward,
+  .wide,
+  #pedestrianTests summary {
+    min-height: 44px;
+  }
+  summary {
+    padding: 10px 0;
+  }
+  .step button,
+  #links a,
+  #points button,
+  .step p,
+  #durations label,
+  #resultNote,
+  #meta,
+  details p {
+    font-size: 14px;
+  }
+  .step h3 {
+    font-size: 16px;
+  }
+  .flex {
+    gap: 8px;
+  }
+  #durations {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  #durations label {
+    padding-right: 4px;
+  }
+  input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  dialog,
+  #sourcePicker,
+  #options,
+  #manageVideo,
+  #photo {
+    width: min(480px, calc(100vw - 24px));
+    max-width: calc(100% - 24px);
+    padding: 20px 16px;
+    max-height: calc(
+      100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    overscroll-behavior: contain;
+    border-radius: 18px;
+  }
+  dialog h2 {
+    padding-right: 44px;
+    min-height: 32px;
+    overflow-wrap: anywhere;
+  }
+  dialog .close {
+    top: 10px;
+    right: 10px;
+  }
+  #models {
+    margin-top: 12px;
+  }
+  #models label {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 5px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  #models select,
+  #videoName {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  #models select {
+    padding-left: 12px;
+    padding-right: 34px;
+  }
+  #trackTools label,
+  #options > label {
+    min-height: 44px;
+    margin-top: 0;
+    font-size: 15px;
+  }
+  #trackTools {
+    margin-top: 8px;
+  }
+  #deviceHint {
+    overflow-wrap: anywhere;
+  }
+  #done {
+    margin-top: 8px;
+  }
+  .uploadRow {
+    grid-template-columns: minmax(0, 1fr) 44px 44px;
+  }
+  .renameAction,
+  .deleteAction,
+  .manageButtons button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 374px) {
+  main,
+  .bar {
+    width: calc(100% - 16px);
+  }
+  nav .icon {
+    display: none;
+  }
+  nav button {
+    font-size: 12px;
+  }
+  .hero h1 {
+    font-size: 23px;
+  }
+  .viewer {
+    padding: 8px;
+    column-gap: 4px;
+  }
+  #upload,
+  #source {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  #play {
+    font-size: 13px;
+  }
+  #record {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  #poseBar > svg {
+    display: none;
+  }
+  #scores button {
+    padding-inline: 3px;
+    gap: 4px;
+  }
+  #scores span {
+    padding-inline: 5px;
+  }
+  #links a {
+    padding: 0 4px;
+    font-size: 13px;
+  }
+  .uploadRow .scenePicture {
+    display: none;
+  }
+  .uploadRow button.sourceCard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #links,
+  #durations,
+  .step .flex {
+    gap: 4px;
+  }
+  #points button,
+  .step button {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+}
+
+@media (max-height: 510px) and (min-width: 530px) and (max-width: 960px) {
+  .hero {
+    display: none;
+  }
+  .layout {
+    margin-top: 10px;
+  }
+  .bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 12px;
+    height: 62px;
+    padding: 0;
+  }
+  .brand {
+    font-size: 19px;
+    letter-spacing: -1px;
+  }
+  .brand img {
+    width: 33px;
+  }
+  nav {
+    display: flex;
+    grid-row: auto;
+    grid-column: auto;
+    justify-self: center;
+  }
+  nav button {
+    min-height: 44px;
+    gap: 4px;
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .tools button {
+    min-height: 44px;
+    width: 44px;
+  }
+  .screen:not(.expanded) :is(canvas, video) {
+    max-height: 60svh;
+  }
+  .strip {
+    padding: 7px 10px;
+  }
+  .controls {
+    padding: 7px 10px;
+    gap: 5px;
+  }
+  .controls button:not(.primary) {
+    min-height: 44px;
+    min-width: 38px;
+  }
+  .sub {
+    padding: 0 10px 8px;
+  }
+  #record {
+    min-height: 40px;
+  }
+  #editHint {
+    margin: 6px 5px 0;
+  }
+}
+@media (max-height: 510px) and (min-width: 530px) and (max-width: 745px) {
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  nav .icon {
+    display: none;
+  }
+  nav button {
+    padding-inline: 8px;
+  }
+  .bar {
+    gap: 5px;
+  }
+}
+@media (max-height: 510px) and (min-width: 760px) and (max-width: 960px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(246px, 31%);
+    gap: 10px;
+  }
+  aside section {
+    padding: 12px;
+  }
+  #objects,
+  #scores,
+  #lab {
+    display: block;
+  }
+  #links {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .photoTabs button {
+    font-size: 13px;
+    padding-inline: 2px;
+    flex: 1;
+  }
+  #scores button {
+    padding-inline: 4px;
+    gap: 4px;
+    min-height: 44px;
+  }
+  #scores span {
+    overflow-wrap: anywhere;
+  }
+  #sources {
+    min-width: 0;
+    gap: 5px;
+  }
+  #source {
+    min-width: 0;
+    max-width: 150px;
+  }
+  #upload {
+    flex: none;
+    padding-inline: 10px;
+  }
+  .badge {
+    font-size: 12px;
+  }
+  #play {
+    min-width: 126px;
+    padding-inline: 8px;
+  }
+  #record {
+    font-size: 12px;
+  }
+  .sub {
+    gap: 6px;
+  }
+  #performance {
+    padding-left: 6px;
+  }
+  .step button,
+  .step label,
+  #links a {
+    min-height: 44px;
   }
 }

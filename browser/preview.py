@@ -18,6 +18,8 @@ class Static(Handler):
         self.send_error(405)
 
     def do_GET(self):
+        if self.path == "/mobile":
+            return self.file(Path(__file__).with_name("mobile.html"))
         root = Path("dist").resolve()
         path = (
             root / (self.path.partition("?")[0].lstrip("/") or "index.html")

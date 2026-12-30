@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
     <title>Occluvane · Traffic tracking</title>
     <link rel="icon" href="/mark.svg" />
     <link rel="stylesheet" href="/style.css" />
@@ -336,7 +339,10 @@
               <select id="history" aria-label="Experiment" hidden></select>
               <span class="badge"><i></i><span id="status">Preview</span></span>
             </div>
-            <div class="screen">
+            <div class="screen" id="screen">
+              <button id="exitFull" aria-label="Exit full screen" hidden>
+                ×
+              </button>
               <canvas
                 width="1280"
                 height="720"
@@ -346,30 +352,56 @@
               ><video id="movie" controls playsinline hidden></video>
               <div class="scan"></div>
             </div>
+            <div id="editHint" hidden>
+              <span id="editText"></span><button id="cancelEdit">Cancel</button>
+            </div>
             <div class="controls" id="transport">
               <button class="primary" id="play">▶ Start tracking</button>
               <button
-                id="prev"
-                title="Previous frame"
-                aria-label="Previous frame"
+                id="flipCamera"
+                aria-label="Switch camera"
+                title="Switch camera"
+                hidden
               >
-                ‹
+                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true">
+                  <path
+                    d="M3 10V7h4l2-3h6l2 3h4v12H3v-9M8 13a4 4 0 0 1 7-2l1 1m0-3v3h-3m3 2a4 4 0 0 1-7 2l-1-1m0 3v-3h3"
+                  />
+                </svg>
               </button>
-              <input
-                type="range"
-                min="0"
-                value="0"
-                id="seek"
-                aria-label="Frame"
-              />
-              <button id="next" title="Next frame" aria-label="Next frame">
-                ›
-              </button>
-              <span id="time">F 000</span
-              ><button id="full" title="Full screen" aria-label="Full screen">
+              <div id="timeline">
+                <button
+                  id="prev"
+                  title="Previous frame"
+                  aria-label="Previous frame"
+                >
+                  ‹
+                </button>
+                <input
+                  type="range"
+                  min="0"
+                  value="0"
+                  id="seek"
+                  aria-label="Frame"
+                />
+                <button id="next" title="Next frame" aria-label="Next frame">
+                  ›
+                </button>
+                <span id="time">F 000</span>
+              </div>
+              <button id="full" title="Full screen" aria-label="Full screen">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5" />
                 </svg>
+              </button>
+            </div>
+            <div id="replaySteps" hidden>
+              <button id="backFrame" aria-label="Previous replay frame">
+                ‹
+              </button>
+              <output id="replayFrame">Frame 0</output>
+              <button id="forwardFrame" aria-label="Next replay frame">
+                ›
               </button>
             </div>
             <div class="sub">
@@ -438,7 +470,7 @@
             <div class="step">
               <h3><b>1</b>Mark the same object</h3>
               <p>
-                Pick the last clear frame. Click each checkpoint and mark the
+                Pick the last clear frame. Select each checkpoint and mark the
                 object's center.
               </p>
               <div class="flex">
@@ -449,9 +481,7 @@
             </div>
             <div class="step">
               <h3><b>2</b>Hide it briefly</h3>
-              <p>
-                Drag a rectangle over its path. Press Esc to cancel a draft.
-              </p>
+              <p>Drag over its path or tap two opposite corners.</p>
               <div class="flex">
                 <button id="draw">Draw mask</button
                 ><label
@@ -481,7 +511,8 @@
               <p>
                 Left is the original. Right is the masked video. Each row
                 compares a tracker with its own starting ID. Recovery requires
-                three consecutive matches. Use ← and → to step through frames.
+                three consecutive matches. Use the frame buttons or ← and → to
+                step through frames.
               </p>
             </details>
             <div id="links"></div>

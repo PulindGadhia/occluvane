@@ -1,5 +1,7 @@
 "use strict";
 const host = window.StudioHost;
+let facing = "user";
+
 const $ = (id) => document.getElementById(id),
   c = $("canvas"),
   ctx = c.getContext("2d"),
@@ -429,7 +431,14 @@ $("motionExport").onclick = () => {
 function display(rows, raw = base) {
   poseSummary(rows);
   objectList(rows, raw, frame);
-  const scale = Math.max(0.78, c.width / 950),
+  // Keep labels legible when a high-resolution video fits a narrow screen.
+  const visibleWidth =
+    Math.min(c.clientWidth, (c.clientHeight * c.width) / c.height) || c.width;
+  const scale = Math.max(
+      0.78,
+      c.width / 950,
+      Math.min(c.width / 350, (0.77 * c.width) / visibleWidth),
+    ),
     tags = [];
   showTotals($("totalNow"), rows);
   $("count").textContent = rows.length;
@@ -492,7 +501,7 @@ function display(rows, raw = base) {
       (o.id ?? "?") +
       ($("confidence").checked && o.label === o.rawLabel ? " " + percent : "") +
       ($("pose").checked && o.gesture ? " · " + o.gesture : "");
-    const w = ctx.measureText(tag).width + 10 * scale,
+    const w = Math.min(c.width, ctx.measureText(tag).width + 10 * scale),
       h = 21 * scale;
     let left = Math.max(0, Math.min(x, c.width - w)),
       top = Math.max(0, y - h);
@@ -505,7 +514,7 @@ function display(rows, raw = base) {
     tags.push([left, top, w]);
     ctx.fillRect(left, top, w, h);
     ctx.fillStyle = "#071522";
-    ctx.fillText(tag, left + 5 * scale, top + h - 5 * scale);
+    ctx.fillText(tag, left + 5 * scale, top + h - 5 * scale, w - 10 * scale);
   }
 }
 function paint() {
@@ -531,13 +540,19 @@ function paint() {
         : "#ffc35335";
     ctx.fillRect(...box);
     ctx.strokeStyle = "#ffc353";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = Math.max(3, (2 * w) / Math.max(1, c.clientWidth));
     ctx.strokeRect(...box);
   }
   if (anchors[frame]) {
     const [x, y] = anchors[frame];
     ctx.beginPath();
-    ctx.arc(x * w, y * h, 8, 0, 2 * Math.PI);
+    ctx.arc(
+      x * w,
+      y * h,
+      Math.max(8, (5 * w) / Math.max(1, c.clientWidth)),
+      0,
+      2 * Math.PI,
+    );
     ctx.fillStyle = "#39f6bc";
     ctx.fill();
     ctx.strokeStyle = "#082d27";
@@ -633,7 +648,7 @@ async function play() {
   flash();
   const id = ++token;
   revision++;
-  $("play").textContent = "Ⅱ  Pause";
+  $("play").textContent = src ? "Ⅱ  Pause" : "■ Stop camera";
   $("status").textContent = page === "lab" ? "Preview" : "Starting engine…";
   if (
     src &&
@@ -660,7 +675,7 @@ async function play() {
             "Camera unavailable. Use HTTPS or localhost in a camera-enabled browser.",
           );
         const input = await navigator.mediaDevices.getUserMedia({
-          video: { width: 800 },
+          video: { width: { ideal: 800 }, facingMode: { ideal: facing } },
           audio: false,
         });
         if (id !== token) {
@@ -668,6 +683,7 @@ async function play() {
           return;
         }
         stream = input;
+        facing = input.getVideoTracks()[0].getSettings?.().facingMode || facing;
         input.getVideoTracks()[0].onended = () => {
           if (id !== token) return;
           stop();
@@ -693,6 +709,18 @@ async function play() {
         }
         const t = performance.now();
         if (!src) {
+          // Mobile camera dimensions can change during rotation.
+          if (
+            cam.videoWidth &&
+            cam.videoHeight &&
+            (buf.width !== cam.videoWidth || buf.height !== cam.videoHeight)
+          ) {
+            resize(cam);
+            cameraFrame.width = buf.width = c.width;
+            cameraFrame.height = buf.height = c.height;
+            bodyHistory.clear();
+            historyById.clear();
+          }
           buf.getContext("2d").drawImage(cam, 0, 0);
           opts.image = host
             ? buf
@@ -758,15 +786,17 @@ function setMode(m) {
     if (page === "lab") paint();
   }
   mode = m;
-  if (m) c.scrollIntoView({ block: "nearest" });
+  c.classList.toggle("editing", Boolean(m));
+  $("editHint").hidden = !m;
+  $("editText").textContent =
+    m === "mark"
+      ? "Tap the center of the target"
+      : "Drag or tap two opposite corners";
+  if (m) $("screen").scrollIntoView({ block: "center" });
   c.style.cursor = m ? "crosshair" : "default";
   for (const id of ["draw", "mark"]) $(id).classList.toggle("active", m === id);
   $("status").textContent =
-    m === "draw"
-      ? "Drag or click two corners"
-      : m === "mark"
-        ? "Click target center"
-        : "Preview";
+    m === "draw" ? "Drawing mask" : m === "mark" ? "Marking target" : "Preview";
 }
 function points() {
   $("points").replaceChildren();
@@ -807,7 +837,8 @@ function pos(e) {
     (e.clientY - box.top - (box.height - h) / 2) / h,
   ].map((x) => Math.min(1, Math.max(0, x)));
 }
-c.onpointerdown = (e) => {
+// A scroll beginning over the video must not select an object.
+c.onclick = (e) => {
   if (page === "live" && src && !active) {
     const [x, y] = pos(e);
     const hit = previewRows[frame]?.find(
@@ -821,7 +852,9 @@ c.onpointerdown = (e) => {
     else if (focusId != null) selectObject(focusId);
     return;
   }
-  if (page !== "lab" || !mode) return;
+};
+c.onpointerdown = (e) => {
+  if (page !== "lab" || !mode || !e.isPrimary) return;
   stop();
   c.setPointerCapture(e.pointerId);
   if (mode === "mark") {
@@ -844,14 +877,18 @@ c.onpointerup = (e) => {
     Math.abs(x - origin[0]) * c.width < 3 ||
     Math.abs(y - origin[1]) * c.height < 3
   ) {
-    $("status").textContent = "Click the opposite corner";
+    $("editText").textContent = "Tap the opposite corner";
+    $("status").textContent = "Drawing mask";
     return;
   }
   c.onpointermove(e);
   rect = draft;
   setMode("");
 };
-c.onpointercancel = () => setMode("");
+c.onpointercancel = () => {
+  if (mode) setMode("");
+};
+$("cancelEdit").onclick = () => setMode("");
 async function choose() {
   stop();
   notice();
@@ -867,14 +904,19 @@ async function choose() {
   ctx.clearRect(0, 0, c.width, c.height);
   $("toLab").hidden = !src;
   $("play").disabled = false;
-  for (const k of ["prev", "next", "seek"]) $(k).hidden = !src;
+  $("timeline").hidden = !src;
+  $("transport").classList.toggle("webcam", !src);
+  $("flipCamera").hidden = !!src;
+  $("screen").classList.toggle("webcam", !src);
   if (!src) {
     frame = 0;
     c.width = 768;
     c.height = 500;
     ctx.fillStyle = "white";
-    ctx.font = "18px system-ui";
-    ctx.fillText("Start tracking to enable the camera", 40, 245);
+    ctx.font = "bold 32px system-ui";
+    ctx.textAlign = "center";
+    ctx.fillText("Start tracking to use your camera", c.width / 2, 258);
+    ctx.textAlign = "start";
     display([]);
     clock();
     return;
@@ -937,6 +979,7 @@ async function navigate(p) {
   $("performance").hidden = p !== "live";
   $("poseBar").hidden = true;
   $("tune").hidden = p === "runs";
+  $("replaySteps").hidden = true;
   $("sources").hidden = p === "runs";
   window.scrollTo(0, 0);
   movie.pause();
@@ -1021,6 +1064,7 @@ async function replay() {
       : " · " + key.slice(9, 11) + ":" + key.slice(11, 13));
   const cfg = results.config;
   $("status").textContent = "Synchronized";
+  $("replaySteps").hidden = false;
   $("spec").textContent =
     cfg.count + " frames / " + cfg.fps.toFixed(1) + " fps";
   $("meta").textContent =
@@ -1525,7 +1569,76 @@ for (const id of ["device", "tracker", "model", "size"])
     if (page === "live") choose().catch(fail);
   };
 $("play").onclick = play;
-$("full").onclick = () => c.parentElement.requestFullscreen().catch(fail);
+$("flipCamera").onclick = async () => {
+  if (src || page !== "live") return;
+  if (recorder?.state === "recording") {
+    notice("Finish recording before switching cameras.");
+    return;
+  }
+  const wasActive = active;
+  if (wasActive) stop();
+  facing = facing === "user" ? "environment" : "user";
+  $("status").textContent = facing === "user" ? "Front camera" : "Rear camera";
+  if (wasActive) await play();
+};
+const screenBox = $("screen");
+function expandScreen(open) {
+  screenBox.classList.toggle("expanded", open);
+  document.body.classList.toggle("expandedView", open);
+  $("exitFull").hidden = !open;
+  if (!active && src && base && page !== "runs") paint();
+  if (open) $("exitFull").focus({ preventScroll: true });
+  else $("full").focus({ preventScroll: true });
+}
+$("full").onclick = async () => {
+  // A fixed viewport also works in phone browsers without element fullscreen.
+  if (screenBox.requestFullscreen && document.fullscreenEnabled) {
+    try {
+      await screenBox.requestFullscreen();
+    } catch {
+      /* Keep the in-page viewer. */
+    }
+  }
+  expandScreen(true);
+};
+$("exitFull").onclick = () => {
+  if (document.fullscreenElement === screenBox)
+    document.exitFullscreen().catch(fail);
+  else expandScreen(false);
+};
+document.addEventListener("fullscreenchange", () => {
+  if (
+    screenBox.classList.contains("expanded") &&
+    document.fullscreenElement !== screenBox
+  )
+    expandScreen(false);
+});
+function updateReplayFrame() {
+  if (!results || page !== "runs") return;
+  const { count, fps } = results.config;
+  const i = Math.min(
+    count - 1,
+    Math.max(0, Math.round(movie.currentTime * fps)),
+  );
+  $("replayFrame").textContent = "Frame " + i + " / " + (count - 1);
+  $("backFrame").disabled = i === 0;
+  $("forwardFrame").disabled = i === count - 1;
+}
+function stepReplay(delta) {
+  if (!results || page !== "runs") return;
+  const { count, fps } = results.config;
+  movie.pause();
+  const i = Math.max(
+    0,
+    Math.min(count - 1, Math.round(movie.currentTime * fps) + delta),
+  );
+  movie.currentTime = i / fps;
+  updateReplayFrame();
+}
+movie.addEventListener("timeupdate", updateReplayFrame);
+movie.addEventListener("loadedmetadata", updateReplayFrame);
+$("backFrame").onclick = () => stepReplay(-1);
+$("forwardFrame").onclick = () => stepReplay(1);
 function jump(n) {
   stop();
   $("status").dataset.fresh = "false";
@@ -1550,6 +1663,10 @@ document
   .forEach((b) => (b.onclick = () => navigate(b.dataset.page).catch(fail)));
 window.onkeydown = (e) => {
   if (document.querySelector("dialog[open]")) return;
+  if (e.key === "Escape" && screenBox.classList.contains("expanded")) {
+    $("exitFull").click();
+    return;
+  }
   if (e.key === "q" && page !== "runs") stop();
   if (e.key === "Escape" && mode) setMode("");
   if (
@@ -1559,8 +1676,7 @@ window.onkeydown = (e) => {
     e.target.tagName !== "SELECT"
   ) {
     e.preventDefault();
-    movie.pause();
-    movie.currentTime += (e.key === "ArrowRight" ? 1 : -1) / results.config.fps;
+    stepReplay(e.key === "ArrowRight" ? 1 : -1);
   }
 };
 const quiet = () => !$("motion").checked;
@@ -1568,9 +1684,20 @@ function slide() {
   const tab = document.querySelector("nav .on");
   if (!tab) return;
   $("slider").style.width = tab.offsetWidth + "px";
-  $("slider").style.transform = "translateX(" + tab.offsetLeft + "px)";
+  $("slider").style.left = tab.offsetLeft + "px";
 }
-window.addEventListener("resize", slide);
+const navObserver = new ResizeObserver(() => {
+  // Commit the new tab bounds without animating from the old orientation.
+  const slider = $("slider");
+  slider.style.transition = "none";
+  slide();
+  void slider.offsetWidth;
+  slider.style.removeProperty("transition");
+});
+navObserver.observe(document.querySelector("nav"));
+new ResizeObserver(() => {
+  if (!active && base && src && page !== "runs") paint();
+}).observe(screenBox);
 function drive() {
   if (quiet()) return;
   const car = $("drive");
@@ -1607,7 +1734,7 @@ $("motion").onchange = () => document.body.classList.toggle("quiet", quiet());
 $("motion").onchange();
 document.addEventListener("click", (e) => {
   const button = e.target.closest("button,a");
-  if (!button || quiet() || button.id === "drive") return;
+  if (!button || quiet() || button.id === "drive" || !e.detail) return;
   const bounds = button.getBoundingClientRect();
   const pulse = document.createElement("i");
   pulse.className = "ripple";
